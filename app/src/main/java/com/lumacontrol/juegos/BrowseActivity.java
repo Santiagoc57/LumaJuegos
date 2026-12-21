@@ -60,10 +60,10 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
         for (int id : section == null ? Consoles.mine(this) : Consoles.mine(this, "classic".equals(section))) { ids.add(id); names.add(Consoles.name(id)); }
         box.addView(Ui.chips(this, names.toArray(new String[0]), i -> i == pick, i -> { pick = i; load(); }), Ui.lp(this, -1, -2, 0, 14, 0, 0));
         count = Ui.text(this, "", 14, Ui.SOFT);
-        box.addView(count, Ui.lp(this, -1, -2, 0, 16, 0, 12));
+        box.addView(count, Ui.lp(this, -1, -2, 0, 16, 0, 0));
         grid = new GridLayout(this);
         grid.setColumnCount(3);
-        box.addView(grid);
+        box.addView(grid, Ui.lp(this, -1, -2, 0, 14, 0, 0));
         setContentView(section == null ? Ui.withNav(this, sv, 1) : sv);
         sv.getViewTreeObserver().addOnScrollChangedListener(() -> { if (!end && !busy && offset > 0 && sv.getScrollY() + sv.getHeight() * 2 > box.getHeight()) more(gen); });
         load();

@@ -106,13 +106,14 @@ final class Igdb {
     }
 
     static final String[] EN = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    static final String[] MONTHS = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
     static final String[] QUARTER = {"ene–mar", "abr–jun", "jul–sep", "oct–dic"};
 
     static String vague(String h) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:(Q[1-4])|([A-Z][a-z]{2})[a-z]*)?\\s*(\\d{4})").matcher(h.trim());
         if (!m.matches()) return "";
         if (m.group(1) != null) return QUARTER[m.group(1).charAt(1) - '1'] + " " + m.group(3);
-        if (m.group(2) != null) { int k = Arrays.asList(EN).indexOf(m.group(2)); return k < 0 ? "" : Ui.MONTHS[k] + " " + m.group(3); }
+        if (m.group(2) != null) { int k = Arrays.asList(EN).indexOf(m.group(2)); return k < 0 ? "" : MONTHS[k] + " " + m.group(3); }
         return "En " + m.group(3);
     }
 
@@ -157,7 +158,7 @@ final class Igdb {
             case "new": return games(c, base + " & first_release_date <= " + t + " & first_release_date > " + (t - 100 * day) + " & total_rating_count > 1; sort total_rating_count desc;" + page, 12);
             case "best": return games(c, base + " & total_rating_count > 150; sort total_rating desc;" + page, 72);
             case "gems": return games(c, base + " & aggregated_rating_count > 4 & aggregated_rating > 82 & total_rating_count < 90 & rating > 74; sort aggregated_rating desc;" + page, 72);
-            case "year": return games(c, base + " & first_release_date >= " + LocalDate.now().withDayOfYear(1).atStartOfDay(ZoneOffset.UTC).toEpochSecond() + " & first_release_date <= " + t + " & total_rating_count > 8; sort total_rating desc;" + page, 24);
+            case "year": return games(c, base + " & first_release_date >= " + LocalDate.now().withDayOfYear(1).atStartOfDay(ZoneOffset.UTC).toEpochSecond() + " & first_release_date <= " + t + " & total_rating_count > 15 & aggregated_rating_count > 2; sort aggregated_rating desc;" + page, 24);
             case "coop": return games(c, base + " & (multiplayer_modes.offlinecoop = true | game_modes = (4)) & total_rating_count > 20; sort total_rating_count desc;" + page, 72);
             case "short": {
                 JSONArray a = ask(c, "game_time_to_beats", "fields game_id,normally; where normally > 3600 & normally < 36000 & count > 15; sort count desc; limit 400;");

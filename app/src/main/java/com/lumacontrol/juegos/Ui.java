@@ -228,7 +228,7 @@ final class Ui {
         return sb.toString();
     }
 
-    static final String[] MONTHS = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
+    static final String[] MONTHS = Igdb.MONTHS;
 
     static String date(String iso) {
         try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1] + " " + d.getYear(); } catch (Exception e) { return ""; }
