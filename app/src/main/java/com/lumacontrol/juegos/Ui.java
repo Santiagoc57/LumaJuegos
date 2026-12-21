@@ -199,7 +199,8 @@ final class Ui {
         int q = dp(a, 7);
         ok.setPadding(q, q, q, q);
         on.addView(ok, new FrameLayout.LayoutParams(dp(a, 38), dp(a, 38), Gravity.CENTER));
-        fr.addView(on, new FrameLayout.LayoutParams(-1, -1));
+        ViewGroup.LayoutParams pic = fr.getChildAt(0).getLayoutParams();
+        fr.addView(on, new FrameLayout.LayoutParams(pic.width, pic.height));
     }
 
     private static TextView chip(Context a, String s, int color) {
