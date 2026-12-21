@@ -1,6 +1,7 @@
 package com.lumacontrol.juegos;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -14,6 +15,7 @@ import java.util.*;
 public class BrowseActivity extends Activity implements Sheet.Changed {
     String section;
     EditText q;
+    LinearLayout explore;
     TextView count;
     GridLayout grid;
     final List<Integer> ids = new ArrayList<>();
@@ -32,7 +34,6 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
         sv.addView(box);
         if (section == null) {
             LinearLayout bar = Ui.row(this);
-            bar.addView(Ui.glass(this, R.drawable.ic_back, "Volver", v -> finish()));
             q = Ui.field(this, "Nombre del juego", "");
             q.setSingleLine();
             q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
@@ -45,9 +46,12 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
                 @Override public void afterTextChanged(Editable s) { Ui.H.removeCallbacks(later); Ui.H.postDelayed(later, 450); }
             });
             LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1);
-            ql.leftMargin = Ui.dp(this, 10);
             bar.addView(q, ql);
+            bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar juegos con una foto", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
             box.addView(bar);
+            explore = Ui.col(this);
+            box.addView(explore);
+            explore();
         } else box.addView(Ui.backBar(this, getIntent().getStringExtra("name")));
 
         List<String> names = new ArrayList<>();
@@ -60,10 +64,44 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
         grid = new GridLayout(this);
         grid.setColumnCount(3);
         box.addView(grid);
-        setContentView(sv);
+        setContentView(section == null ? Ui.withNav(this, sv, 1) : sv);
         sv.getViewTreeObserver().addOnScrollChangedListener(() -> { if (!end && !busy && offset > 0 && sv.getScrollY() + sv.getHeight() * 2 > box.getHeight()) more(gen); });
         load();
-        if (q != null) { q.requestFocus(); getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); }
+        type(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); type(i); }
+
+    /** Straight to writing when you came from the search bar. */
+    void type(Intent i) {
+        if (q == null || !i.getBooleanExtra("type", false)) return;
+        i.removeExtra("type");
+        q.postDelayed(() -> { q.requestFocus(); ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(q, 0); }, 250);
+    }
+
+    static final String[][] EXPLORE = {{"year", "Lo mejor del año"}, {"gems", "Joyas ocultas"}, {"classic", "Clásicos"}, {"coop", "Acompañado"}, {"short", "Cortos"}, {"g:12", "Rol"}, {"g:8", "Plataformas"}, {"g:31", "Aventura"}, {"g:32", "Indies"}, {"g:10", "Carreras"}, {"g:4", "Pelea"}, {"g:9", "Puzle"}, {"g:14", "Deportes"}};
+    static final int[] TINT = {0xFF7C3AED, 0xFFDB2777, 0xFF2563EB, 0xFF0D9488, 0xFFEA580C};
+
+    void explore() {
+        explore.addView(Ui.mono(this, "Explorar"), Ui.lp(this, -1, -2, 0, 20, 0, 10));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout two = new LinearLayout(this), col = null;
+        hs.addView(two);
+        for (int i = 0; i < EXPLORE.length; i++) {
+            String[] x = EXPLORE[i];
+            if (i % 2 == 0) { col = Ui.col(this); two.addView(col, Ui.lp(this, 148, -2, 0, 0, 8, 0)); }
+            TextView t = Ui.bold(this, x[1], 15);
+            t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            t.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
+            int c = TINT[i % TINT.length];
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c, (c & 0xFFFFFF) | 0x55000000});
+            g.setCornerRadius(Ui.dp(this, 14));
+            t.setBackground(g);
+            t.setOnClickListener(v -> startActivity(new Intent(this, BrowseActivity.class).putExtra("section", x[0]).putExtra("name", x[1])));
+            col.addView(t, Ui.lp(this, -1, 52, 0, 0, 0, 8));
+        }
+        explore.addView(hs);
     }
 
     void hide() { ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(q.getWindowToken(), 0); }
@@ -84,6 +122,7 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
     void more(int my) {
         busy = true;
         String text = q == null ? "" : q.getText().toString().trim();
+        if (explore != null) explore.setVisibility(text.length() > 1 ? View.GONE : View.VISIBLE);
         String what = section != null ? section : "pop";
         List<Integer> on = pick > 0 ? Collections.singletonList(ids.get(pick)) : text.isEmpty() ? ("pop".equals(what) ? Consoles.mine(this, false) : ids.subList(1, ids.size())) : null;
         int from = offset;

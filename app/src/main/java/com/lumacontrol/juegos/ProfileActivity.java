@@ -21,7 +21,7 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
         int p = Ui.dp(this, 16);
         box.setPadding(p, Ui.dp(this, 14), p, p);
         sv.addView(box);
-        setContentView(Ui.withNav(this, sv, 2));
+        setContentView(Ui.withNav(this, sv, 4));
     }
 
     @Override protected void onResume() { super.onResume(); changed(); }
@@ -53,6 +53,14 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
         tile(b, Ui.num(Math.round(hours)), "Horas"); tile(b, scored == 0 ? "—" : String.format(Locale.ROOT, "%.1f", sum / scored), "Tu promedio"); tile(b, String.valueOf(all.size()), "En total");
         box.addView(a, Ui.lp(this, -1, -2, 0, 16, 0, 0));
         box.addView(b, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        List<JSONObject> fav = new ArrayList<>(all);
+        fav.removeIf(g -> !g.optBoolean("fav"));
+        if (!fav.isEmpty()) {
+            box.addView(Ui.mono(this, "Favoritos"), Ui.lp(this, -1, -2, 0, 26, 0, 10));
+            HorizontalScrollView hs = Ui.posters(this, fav);
+            hs.getChildAt(0).setPadding(0, 0, 0, 0);
+            box.addView(hs);
+        }
         bars("Tus consolas", on);
         bars("Lo que más juegas", gen);
         option(R.drawable.ic_calendar, "Diario", "Lo que empezaste, terminaste y dejaste", new Intent(this, DiaryActivity.class), 26);

@@ -25,7 +25,9 @@ import java.util.function.IntConsumer;
 
 /** Shared bits of the dark Luma look, built in code. */
 final class Ui {
-    static final int BG = 0xFF050506, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF141417, PANEL = 0xFF1E1E22, LIVE = 0xFF22C55E, DEEP = 0xFF166534;
+    static final int BG = 0xFF08060D, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF17121F, PANEL = 0xFF211A2D, LIVE = 0xFFB07CFF, DEEP = 0xFF6D28D9;
+    /** Chakra Petch, the squared letter of the app; loaded in App. */
+    static Typeface font = Typeface.DEFAULT, strong = Typeface.DEFAULT_BOLD;
     static final ExecutorService IMGS = Executors.newFixedThreadPool(4), WORK = Executors.newFixedThreadPool(3);
     static final Handler H = new Handler(Looper.getMainLooper());
 
@@ -33,28 +35,27 @@ final class Ui {
 
     static TextView text(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(color);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(color); t.setTypeface(font);
         return t;
     }
 
     static TextView bold(Context c, String s, float sp) {
         TextView t = text(c, s, sp, FG);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(strong);
         return t;
     }
 
     static TextView one(TextView t) { t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
 
     static TextView mono(Context c, String s) {
-        TextView t = text(c, s.toUpperCase(Locale.ROOT), 11, SOFT);
-        t.setTypeface(Typeface.MONOSPACE);
-        t.setLetterSpacing(0.16f);
+        TextView t = bold(c, s.toUpperCase(Locale.ROOT), 14);
+        t.setLetterSpacing(0.06f);
         return t;
     }
 
     static GradientDrawable round(int color, float radius) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(radius); return g; }
 
-    static GradientDrawable outline(Context c, int radiusDp) { GradientDrawable g = round(0xFF111114, dp(c, radiusDp)); g.setStroke(dp(c, 1), 0x24FFFFFF); return g; }
+    static GradientDrawable outline(Context c, int radiusDp) { GradientDrawable g = round(0xFF120E19, dp(c, radiusDp)); g.setStroke(dp(c, 1), 0x33B794F6); return g; }
 
     static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
 
@@ -92,8 +93,7 @@ final class Ui {
     static TextView button(Context c, String s, boolean main, View.OnClickListener l) {
         TextView t = bold(c, s, 15);
         t.setGravity(Gravity.CENTER);
-        t.setTextColor(main ? 0xFF052E16 : FG);
-        t.setBackground(main ? round(LIVE, dp(c, 24)) : outline(c, 24));
+        if (main) t.setBackgroundResource(R.drawable.grad); else t.setBackground(outline(c, 24));
         t.setMinHeight(dp(c, 48));
         t.setPadding(dp(c, 18), 0, dp(c, 18), 0);
         t.setOnClickListener(l);
@@ -159,7 +159,7 @@ final class Ui {
         TextView y = one(text(a, g.optString("year"), 11, DIM));
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
         col.setOnClickListener(v -> open(a, g));
-        col.setOnLongClickListener(v -> { Sheet.edit(a, g); return true; });
+        col.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); Sheet.quick(a, g); return true; });
         decorate(a, fr, g);
         return col;
     }
@@ -233,7 +233,7 @@ final class Ui {
     }
 
     // ---------- bottom bar ----------
-    static final String[] NAV = {"Inicio", "Mis juegos", "Perfil"};
+    static final String[] NAV = {"Inicio", "Buscar", "Registrar", "Mis juegos", "Perfil"};
 
     static FrameLayout withNav(Activity a, View content, int current) {
         FrameLayout root = new FrameLayout(a);
@@ -242,22 +242,32 @@ final class Ui {
         ((ViewGroup) content).setClipToPadding(false);
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
         View fade = new View(a);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0xE6050506}));
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0008060D, 0xE608060D}));
         root.addView(fade, new FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
         bar.setBackground(round(PANEL, dp(a, 28)));
         int p = dp(a, 5);
         bar.setPadding(p, p, p, p);
         bar.setElevation(dp(a, 8));
-        int[] icons = {R.drawable.ic_home, R.drawable.ic_pad, R.drawable.ic_person};
-        Class<?>[] to = {HomeActivity.class, LibraryActivity.class, ProfileActivity.class};
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_search, R.drawable.ic_plus, R.drawable.ic_pad, R.drawable.ic_person};
+        Class<?>[] to = {HomeActivity.class, SearchActivity.class, null, LibraryActivity.class, ProfileActivity.class};
         for (int i = 0; i < NAV.length; i++) {
             int k = i;
             boolean on = i == current;
+            if (to[i] == null) {
+                // the middle one writes down what you played, from anywhere
+                ImageView add = icon(a, icons[i], "Registrar un juego", 0xFFFFFFFF, v -> Sheet.recent(a, "¿Qué jugaste?", g -> Sheet.quick(a, g)));
+                add.setBackgroundResource(R.drawable.grad_round);
+                int q = dp(a, 13);
+                add.setPadding(q, q, q, q);
+                bar.addView(add, lp(a, 52, 52, 6, 0, 6, 0));
+                continue;
+            }
             LinearLayout b = col(a);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, dp(a, 7), 0, dp(a, 7));
-            if (on) b.setBackground(round(0xFF14532D, dp(a, 23)));
+            if (on) b.setBackground(round(0xFF35215A, dp(a, 23)));
             ImageView ic = new ImageView(a);
             ic.setImageResource(icons[i]);
             ic.setColorFilter(on ? LIVE : SOFT);
@@ -303,6 +313,7 @@ final class Ui {
         e.setTextColor(FG);
         e.setHintTextColor(DIM);
         e.setTextSize(15);
+        e.setTypeface(font);
         e.setBackground(outline(c, 14));
         int p = dp(c, 14);
         e.setPadding(p, p, p, p);
@@ -318,7 +329,7 @@ final class Ui {
         LinearLayout card = row(a);
         card.setTag("notice");
         card.setClickable(true);
-        GradientDrawable bg = round(0xFF232328, dp(a, 20));
+        GradientDrawable bg = round(0xFF2A2139, dp(a, 20));
         bg.setStroke(dp(a, 1), 0x2EFFFFFF);
         card.setBackground(bg);
         card.setElevation(dp(a, 16));

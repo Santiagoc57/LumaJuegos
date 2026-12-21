@@ -6,12 +6,14 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import org.json.JSONArray;
 import org.json.JSONObject;
-import java.util.List;
+import java.time.LocalDate;
+import java.util.*;
 
 /** What you're playing, what's coming to your consoles, what's popular and the classics. */
 public class HomeActivity extends Activity implements Sheet.Changed {
-    static final String[][] ROWS = {{"soon", "Próximos lanzamientos"}, {"pop", "Lo más jugado ahora"}, {"new", "Recién salidos"}, {"classic", "Clásicos de tus consolas"}, {"coop", "Para jugar acompañado"}, {"short", "Cortos: menos de 10 horas"}, {"best", "Los mejor calificados"}};
+    static final String[][] ROWS = {{"soon", "Próximos lanzamientos"}, {"pop", "Lo más jugado ahora"}, {"new", "Recién salidos"}, {"classic", "Clásicos de tus consolas"}, {"coop", "Para jugar acompañado"}, {"short", "Cortos: menos de 10 horas"}, {"gems", "Joyas ocultas"}, {"best", "Los mejor calificados"}};
     LinearLayout box, mine;
     String built = "";
     int seen;
@@ -51,7 +53,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
         LinearLayout bar = Ui.row(this);
         bar.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 26)));
         bar.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
-        View.OnClickListener go = v -> startActivity(new Intent(this, BrowseActivity.class));
+        View.OnClickListener go = v -> startActivity(new Intent(this, SearchActivity.class).putExtra("type", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         bar.addView(Ui.icon(this, R.drawable.ic_search, "Buscar", Ui.FG, go));
         TextView t = Ui.one(Ui.text(this, "Busca un juego", 16, Ui.DIM));
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -64,6 +66,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
 
     void mine() {
         mine.removeAllViews();
+        if (!Store.all(this).isEmpty()) mine.addView(week());
         List<JSONObject> l = Store.in(this, "Jugando");
         if (!l.isEmpty()) {
             mine.addView(head("Seguir jugando", null));
@@ -83,6 +86,77 @@ public class HomeActivity extends Activity implements Sheet.Changed {
         if (Store.all(this).isEmpty() && Igdb.ready(this)) card(mine, "Arma tu biblioteca", "Tómale una foto a la repisa o a la pantalla de la consola y reconozco los juegos. También puedes buscarlos uno por uno.", "Agregar con una foto", v -> startActivity(new Intent(this, PhotoActivity.class)));
     }
 
+    static final String[] DAY = {"L", "M", "M", "J", "V", "S", "D"};
+
+    /** This week, day by day, with what you played; the streak and a stopwatch. */
+    View week() {
+        LinearLayout c = Ui.col(this);
+        c.setBackground(Ui.outline(this, 20));
+        int p = Ui.dp(this, 16);
+        c.setPadding(p, p, p, p);
+        JSONArray a = Store.sessions(this);
+        Map<String, JSONObject> last = new HashMap<>();
+        Map<String, Integer> min = new HashMap<>();
+        for (int i = 0; i < a.length(); i++) { JSONObject s = a.optJSONObject(i); last.put(s.optString("date"), s); min.merge(s.optString("date"), s.optInt("min"), Integer::sum); }
+        LocalDate now = LocalDate.now(), mon = now.minusDays(now.getDayOfWeek().getValue() - 1);
+        int total = 0, run = Store.streak(last.keySet(), now);
+        for (int i = 0; i < 7; i++) total += min.getOrDefault(mon.plusDays(i).toString(), 0);
+        LinearLayout h = Ui.row(this);
+        h.addView(Ui.bold(this, total == 0 ? "Tu semana" : "Tu semana: " + Sheet.span(total), 16), new LinearLayout.LayoutParams(0, -2, 1));
+        if (run > 0) { TextView t = Ui.bold(this, run == 1 ? "1 día" : run + " días seguidos", 13); t.setTextColor(0xFFFB923C); h.addView(t); }
+        c.addView(h);
+        LinearLayout r = new LinearLayout(this);
+        for (int i = 0; i < 7; i++) {
+            LocalDate d = mon.plusDays(i);
+            String day = d.toString();
+            JSONObject s = last.get(day);
+            LinearLayout b = Ui.col(this);
+            b.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView n = Ui.bold(this, DAY[i], 12);
+            n.setTextColor(d.equals(now) ? Ui.LIVE : Ui.DIM);
+            n.setGravity(Gravity.CENTER);
+            b.addView(n);
+            ImageView iv = Ui.pic(this, 19);
+            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? 0xFF120E19 : 0xFF2A2139, Ui.dp(this, 19));
+            if (d.equals(now)) bg.setStroke(Ui.dp(this, 2), Ui.LIVE);
+            iv.setBackground(bg);
+            if (s != null) Ui.cover(iv, s.optString("poster"), "cover_big", Ui.dp(this, 118));
+            else if (d.equals(now)) { iv.setImageResource(R.drawable.ic_plus); iv.setColorFilter(Ui.LIVE); int q = Ui.dp(this, 10); iv.setPadding(q, q, q, q); }
+            b.addView(iv, Ui.lp(this, 38, 38, 0, 5, 0, 0));
+            b.setContentDescription(Ui.date(day) + (s == null ? "" : ": " + s.optString("title") + ", " + Sheet.span(min.get(day))));
+            if (!d.isAfter(now)) b.setOnClickListener(v -> Sheet.recent(this, d.equals(now) ? "¿Qué jugaste hoy?" : "¿Qué jugaste el " + d.getDayOfMonth() + "?", g -> Sheet.time(this, g, day)));
+            r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));
+        long from = Store.p(this).getLong("timer", 0);
+        JSONObject g = from == 0 ? null : Store.find(this, Store.p(this).getInt("timer_id", 0));
+        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", x -> { Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply(); mine(); })));
+        else {
+            Chronometer k = new Chronometer(this);
+            k.setTypeface(Ui.strong);
+            k.setTextColor(Ui.LIVE);
+            k.setTextSize(26);
+            k.setBase(android.os.SystemClock.elapsedRealtime() - (System.currentTimeMillis() - from));
+            k.start();
+            LinearLayout w = Ui.row(this);
+            w.addView(Ui.one(Ui.text(this, g.optString("title"), 14, Ui.SOFT)), new LinearLayout.LayoutParams(0, -2, 1));
+            w.addView(k);
+            c.addView(w, Ui.lp(this, -1, -2, 0, 0, 0, 8));
+            c.addView(Ui.button(this, "Terminar la partida", true, v -> stop(g, from)));
+        }
+        c.setLayoutParams(Ui.lp(this, -1, -2, 16, 18, 16, 0));
+        return c;
+    }
+
+    /** Forgetting it on overnight is normal, so a long one is asked about instead of saved. */
+    void stop(JSONObject g, long from) {
+        int m = (int) Math.round((System.currentTimeMillis() - from) / 60000.0);
+        Store.p(this).edit().remove("timer").remove("timer_id").apply();
+        if (m < 1) { mine(); Ui.notice(this, "Menos de un minuto: no se guardó", null, null); }
+        else if (m > 600) { mine(); Sheet.time(this, g, java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); }
+        else { Store.play(this, g, java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), m); changed(); Ui.notice(this, Sheet.span(m) + " en " + g.optString("title"), null, null); }
+    }
+
     View playing(JSONObject g) {
         LinearLayout c = Ui.row(this);
         c.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
@@ -99,14 +173,15 @@ public class HomeActivity extends Activity implements Sheet.Changed {
         t.addView(n);
         String sub = Consoles.name(g.optInt("platform")) + (g.optDouble("hours", 0) > 0 ? (g.optInt("platform") > 0 ? " · " : "") + Ui.num(g.optDouble("hours")) + " h" : "");
         if (!sub.isEmpty()) t.addView(Ui.text(this, sub, 13, Ui.DIM));
-        TextView e = Ui.bold(this, "Actualizar", 13);
+        TextView e = Ui.bold(this, "Anotar tiempo", 13);
         e.setTextColor(Ui.LIVE);
         e.setGravity(Gravity.CENTER_VERTICAL);
         e.setMinHeight(Ui.dp(this, 40));
-        e.setOnClickListener(v -> Sheet.edit(this, g));
+        e.setOnClickListener(v -> Sheet.time(this, g, LocalDate.now().toString()));
         t.addView(e);
         c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         c.setOnClickListener(v -> Ui.open(this, g));
+        c.setOnLongClickListener(v -> { Sheet.quick(this, g); return true; });
         return c;
     }
 

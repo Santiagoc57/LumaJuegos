@@ -99,6 +99,7 @@ public class SettingsActivity extends Activity {
         EditText e = Ui.field(this, hint, Store.s(this, k));
         e.setSingleLine();
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        e.setTypeface(Ui.font);
         e.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
         box.addView(e, Ui.lp(this, -1, -2, 0, 0, 0, 10));
         return e;

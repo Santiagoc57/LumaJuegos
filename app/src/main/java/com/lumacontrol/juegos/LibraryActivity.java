@@ -31,7 +31,7 @@ public class LibraryActivity extends Activity implements Sheet.Changed {
         int p = Ui.dp(this, 16);
         box.setPadding(p, Ui.dp(this, 14), p, p);
         sv.addView(box);
-        setContentView(list == null ? Ui.withNav(this, sv, 1) : sv);
+        setContentView(list == null ? Ui.withNav(this, sv, 3) : sv);
         if (list != null) {
             LinearLayout bar = Ui.backBar(this, list);
             bar.addView(Ui.icon(this, R.drawable.ic_edit, "Cambiar el nombre", Ui.SOFT, v -> rename()));
@@ -41,7 +41,7 @@ public class LibraryActivity extends Activity implements Sheet.Changed {
             LinearLayout bar = Ui.row(this);
             bar.addView(Ui.bold(this, "Mis juegos", 26), new LinearLayout.LayoutParams(0, -2, 1));
             bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar con una foto", Ui.FG, v -> startActivity(new Intent(this, PhotoActivity.class))));
-            bar.addView(Ui.icon(this, R.drawable.ic_plus, "Agregar un juego", Ui.FG, v -> { if (lists) Sheet.create(this, null); else startActivity(new Intent(this, BrowseActivity.class)); }));
+            bar.addView(Ui.icon(this, R.drawable.ic_plus, "Agregar un juego", Ui.FG, v -> { if (lists) Sheet.create(this, null); else startActivity(new Intent(this, SearchActivity.class).putExtra("type", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }));
             box.addView(bar);
             box.addView(Ui.chips(this, new String[]{"Juegos", "Listas"}, i -> lists == (i == 1), i -> { lists = i == 1; draw(); }), Ui.lp(this, -1, -2, 0, 12, 0, 0));
         }
@@ -112,7 +112,7 @@ public class LibraryActivity extends Activity implements Sheet.Changed {
         String f = Igdb.norm(find);
         l.removeIf(g -> list == null && !status.isEmpty() && !g.optString("status").equals(status) || console > 0 && g.optInt("platform") != console || !Igdb.norm(g.optString("title")).contains(f));
         if (none) {
-            body.addView(Ui.text(this, list == null ? "Todavía no tienes juegos. Búscalos o tómale una foto a tu repisa." : "Esta lista está vacía. En la ficha de un juego, toca el estado y luego «Añadir a una lista».", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 24, 0, 16));
+            body.addView(Ui.text(this, list == null ? "Todavía no tienes juegos. Búscalos o tómale una foto a tu repisa." : "Esta lista está vacía. En un juego, toca «Nota y detalles» y luego «Añadir a una lista».", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 24, 0, 16));
             if (list == null) body.addView(Ui.button(this, "Agregar con una foto", true, v -> startActivity(new Intent(this, PhotoActivity.class))));
             return;
         }
@@ -150,7 +150,7 @@ public class LibraryActivity extends Activity implements Sheet.Changed {
             c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             for (int k = 0; k < Math.min(3, n); k++) { ImageView iv = Ui.pic(this, 6); Ui.cover(iv, g.optJSONObject(k).optString("poster"), "cover_big", Ui.dp(this, 118)); c.addView(iv, Ui.lp(this, 45, 60, 6, 0, 0, 0)); }
             c.setMinimumHeight(Ui.dp(this, 84));
-            c.setOnClickListener(v -> startActivity(new Intent(this, LibraryActivity.class).putExtra("list", o.optString("name"))));
+            c.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("list", o.optString("name"))));
             body.addView(c, Ui.lp(this, -1, -2, 0, 12, 0, 0));
         }
         if (a.length() == 0) body.addView(Ui.text(this, "Crea listas a tu gusto: para jugar en pareja, los de la infancia, los que prestaste…", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 24, 0, 0));

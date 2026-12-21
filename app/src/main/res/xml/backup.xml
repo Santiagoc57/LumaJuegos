@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- only your library: the keys live in preferences and never leave the phone -->
-<full-backup-content><include domain="file" path="library.json"/><include domain="file" path="diary.json"/><include domain="file" path="lists.json"/></full-backup-content>
+<full-backup-content><include domain="file" path="library.json"/><include domain="file" path="diary.json"/><include domain="file" path="lists.json"/><include domain="file" path="sessions.json"/></full-backup-content>

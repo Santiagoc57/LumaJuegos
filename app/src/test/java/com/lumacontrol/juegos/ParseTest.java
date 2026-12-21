@@ -29,6 +29,18 @@ public class ParseTest {
         assertNull(Igdb.closest(l, "Celeste", 130));
     }
 
+    @Test public void streakAndHours() {
+        java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 21);
+        java.util.Set<String> days = new java.util.HashSet<>(java.util.Arrays.asList("2026-12-20", "2026-12-19", "2026-12-17"));
+        assertEquals("today still counts tomorrow", 2, Store.streak(days, d));
+        days.add("2026-12-21");
+        assertEquals(3, Store.streak(days, d));
+        assertEquals(0, Store.streak(new java.util.HashSet<>(), d));
+        assertEquals(2.5, Store.hours(1, 90), 0.001);
+        assertEquals(0, Store.hours(0.5, -60), 0.001);
+        assertEquals("1 h 30", Sheet.span(90));
+    }
+
     @Test public void consolesAndTimes() {
         assertEquals("PS5", Consoles.name(167));
         assertTrue(Consoles.classic(Consoles.id("SNES")));

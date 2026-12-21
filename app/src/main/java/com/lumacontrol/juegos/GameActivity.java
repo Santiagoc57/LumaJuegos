@@ -18,6 +18,7 @@ public class GameActivity extends Activity implements Sheet.Changed {
     JSONObject game;
     LinearLayout box, me, body;
     FrameLayout hero;
+    ImageView heart;
     int seen;
 
     @Override protected void onCreate(Bundle b) {
@@ -33,6 +34,16 @@ public class GameActivity extends Activity implements Sheet.Changed {
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42));
         bl.setMargins(Ui.dp(this, 14), Ui.dp(this, 14), 0, 0);
         root.addView(Ui.glass(this, R.drawable.ic_back, "Volver", v -> finish()), bl);
+        heart = Ui.glass(this, R.drawable.ic_heart, "", v -> {
+            JSONObject o = Store.find(this, game.optInt("id"));
+            boolean on = o == null || !o.optBoolean("fav");
+            try { Store.save(this, game, new JSONObject().put("fav", on)); } catch (JSONException ignored) { }
+            changed();
+            Ui.notice(this, on ? "En tus favoritos" : "Fuera de tus favoritos", null, null);
+        });
+        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42), Gravity.TOP | Gravity.RIGHT);
+        hl.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 14), 0);
+        root.addView(heart, hl);
         setContentView(root);
 
         hero = new FrameLayout(this);
@@ -77,24 +88,16 @@ public class GameActivity extends Activity implements Sheet.Changed {
         seen = Store.changes;
         me.removeAllViews();
         JSONObject o = Store.find(this, game.optInt("id"));
-        String st = o == null ? "" : o.optString("status");
-        LinearLayout r = Ui.row(this);
-        if (st.isEmpty()) {
-            r.addView(Ui.button(this, "Quiero jugarlo", true, v -> {
-                try { Store.save(this, game, new JSONObject().put("status", Store.STATUS[0])); } catch (JSONException ignored) { }
-                changed();
-                Ui.notice(this, "Agregado a Quiero jugar", "Deshacer", () -> { Store.remove(this, game.optInt("id")); changed(); });
-            }), new LinearLayout.LayoutParams(0, -2, 1));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.leftMargin = Ui.dp(this, 10);
-            r.addView(Ui.button(this, "Otro estado", false, v -> Sheet.edit(this, game)), lp);
-        } else {
-            TextView b = Ui.button(this, st + (o.optDouble("score", 0) > 0 ? "  ·  ★ " + Ui.num(o.optDouble("score")) : ""), true, v -> Sheet.edit(this, game));
-            b.setBackground(Ui.round(Ui.color(st), Ui.dp(this, 24)));
-            b.setTextColor(0xFF0B0B0C);
-            r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        me.addView(r);
+        heart.setImageResource(R.drawable.ic_heart);
+        heart.setColorFilter(o != null && o.optBoolean("fav") ? 0xFFF472B6 : 0xFFF4F4F5);
+        heart.setContentDescription(o != null && o.optBoolean("fav") ? "Quitar de favoritos" : "Agregar a favoritos");
+        me.addView(Sheet.states(this, game, () -> { }));
+        LinearLayout r = new LinearLayout(this);
+        r.addView(Ui.button(this, "Anotar tiempo", true, v -> Sheet.time(this, game, java.time.LocalDate.now().toString())), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.leftMargin = Ui.dp(this, 10);
+        r.addView(Ui.button(this, o != null && o.optDouble("score", 0) > 0 ? "★ " + Ui.num(o.optDouble("score")) + "  Editar" : "Nota y detalles", false, v -> Sheet.edit(this, game)), lp);
+        me.addView(r, Ui.lp(this, -1, -2, 0, 10, 0, 0));
         if (o == null) return;
         List<String> x = new ArrayList<>();
         if (o.optInt("platform") > 0) x.add(Consoles.name(o.optInt("platform")));

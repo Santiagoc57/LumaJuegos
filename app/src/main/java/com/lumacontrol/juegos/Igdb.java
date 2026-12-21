@@ -122,10 +122,13 @@ final class Igdb {
     static List<JSONObject> section(Context c, String id, List<Integer> on, int limit, int offset) throws IOException {
         String base = CARD + "where " + REAL + " & cover != null & platforms = " + Consoles.in(on), page = " limit " + limit + "; offset " + offset + ";";
         long t = today(), day = 86400;
+        if (id.startsWith("g:")) return games(c, base + " & genres = (" + id.substring(2) + ") & total_rating_count > 10; sort total_rating_count desc;" + page, 72);
         switch (id) {
             case "soon": return games(c, base + " & first_release_date > " + t + " & first_release_date < " + (t + 240 * day) + " & hypes > 2; sort first_release_date asc;" + page, 12);
             case "new": return games(c, base + " & first_release_date <= " + t + " & first_release_date > " + (t - 100 * day) + " & total_rating_count > 1; sort total_rating_count desc;" + page, 12);
             case "best": return games(c, base + " & total_rating_count > 150; sort total_rating desc;" + page, 72);
+            case "gems": return games(c, base + " & total_rating_count > 12 & total_rating_count < 70 & total_rating > 82; sort total_rating desc;" + page, 72);
+            case "year": return games(c, base + " & first_release_date >= " + LocalDate.now().withDayOfYear(1).atStartOfDay(ZoneOffset.UTC).toEpochSecond() + " & first_release_date <= " + t + " & total_rating_count > 8; sort total_rating desc;" + page, 24);
             case "coop": return games(c, base + " & (multiplayer_modes.offlinecoop = true | game_modes = (4)) & total_rating_count > 20; sort total_rating_count desc;" + page, 72);
             case "short": {
                 JSONArray a = ask(c, "game_time_to_beats", "fields game_id,normally; where normally > 3600 & normally < 36000 & count > 15; sort count desc; limit 400;");

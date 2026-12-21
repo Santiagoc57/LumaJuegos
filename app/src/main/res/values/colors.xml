@@ -1,4 +1,3 @@
 <resources>
-    <color name="bg">#FF050506</color><color name="fg">#FFF4F4F5</color><color name="soft">#FFD4D4D8</color>
-    <color name="dim">#FFA1A1AA</color><color name="line">#FF27272A</color><color name="live">#FF22C55E</color>
+    <color name="bg">#FF08060D</color><color name="live">#FFB07CFF</color>
 </resources>

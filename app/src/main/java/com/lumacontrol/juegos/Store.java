@@ -13,7 +13,7 @@ import java.util.*;
 /** Your library, diary and lists as JSON files on the phone; keys and settings in preferences. There is no server behind. */
 final class Store {
     static final String[] STATUS = {"Quiero jugar", "Jugando", "Terminado", "Completado", "En pausa", "Abandonado"};
-    static final int[] COLOR = {0xFF60A5FA, 0xFF22C55E, 0xFFA78BFA, 0xFFFACC15, 0xFFFB923C, 0xFFA1A1AA};
+    static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFF4ADE80, 0xFFFACC15, 0xFFFB923C, 0xFFA1A1AA};
     /** What a list card or a poster needs; the rest of the game is asked for again. */
     static final String[] BASIC = {"id", "title", "year", "date", "poster", "platforms", "genres", "critic", "users"};
 
@@ -124,6 +124,54 @@ final class Store {
         changes++;
     }
 
+    /** Taken before a quick change: puts the game and the diary back as they were. */
+    static synchronized Runnable undo(Context c, int id) {
+        JSONObject o = find(c, id);
+        String was = o == null ? null : o.toString(), log = diary(c).toString();
+        return () -> {
+            try { if (was == null) remove(c, id); else putBack(c, new JSONObject(was)); } catch (JSONException ignored) { }
+            write(new File(c.getFilesDir(), "diary.json"), log);
+        };
+    }
+
+    // ---------- time played: {id, title, poster, date, min, t} ----------
+    static JSONArray sessions(Context c) { return array(c, "sessions.json"); }
+
+    /** Adds the time to that day and to the game's hours; a game you play is a game you're playing. */
+    static synchronized void play(Context c, JSONObject g, String date, int min) {
+        JSONArray a = sessions(c);
+        JSONObject me = find(c, g.optInt("id")), set = new JSONObject();
+        String st = me == null ? "" : me.optString("status");
+        try {
+            a.put(new JSONObject().put("id", g.optInt("id")).put("title", g.optString("title")).put("poster", g.optString("poster")).put("date", date).put("min", min).put("t", System.currentTimeMillis()));
+            if (st.isEmpty() || st.equals(STATUS[0]) || st.equals("En pausa")) set.put("status", "Jugando");
+            set.put("hours", hours(me == null ? 0 : me.optDouble("hours", 0), min));
+        } catch (JSONException ignored) { }
+        write(new File(c.getFilesDir(), "sessions.json"), a.toString());
+        save(c, g, set);
+    }
+
+    static double hours(double h, int min) { return Math.max(0, Math.round((h + min / 60.0) * 100) / 100.0); }
+
+    static synchronized void unplay(Context c, long t) {
+        JSONArray a = sessions(c), out = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject s = a.optJSONObject(i), me = find(c, s.optInt("id"));
+            if (s.optLong("t") != t) { out.put(s); continue; }
+            if (me != null) try { save(c, me, new JSONObject().put("hours", hours(me.optDouble("hours", 0), -s.optInt("min")))); } catch (JSONException ignored) { }
+        }
+        write(new File(c.getFilesDir(), "sessions.json"), out.toString());
+        changes++;
+    }
+
+    /** Days in a row playing, up to today (or yesterday, while today isn't over). */
+    static int streak(java.util.Set<String> days, LocalDate today) {
+        LocalDate d = days.contains(today.toString()) ? today : today.minusDays(1);
+        int n = 0;
+        while (days.contains(d.toString())) { n++; d = d.minusDays(1); }
+        return n;
+    }
+
     // ---------- lists: {name, games:[basic]} ----------
     static JSONArray lists(Context c) { return array(c, "lists.json"); }
 
@@ -140,7 +188,7 @@ final class Store {
         JSONArray a = new JSONArray();
         for (JSONObject o : all(c)) a.put(o);
         return new JSONObject().put("app", "Luma Juegos").put("version", 1).put("date", LocalDate.now().toString())
-                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("consoles", s(c, "consoles", Consoles.DEFAULT));
+                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("sessions", sessions(c)).put("consoles", s(c, "consoles", Consoles.DEFAULT));
     }
 
     /** Adds the copy to what you have; for the same game, the copy wins. */
@@ -153,6 +201,12 @@ final class Store {
             Map<String, JSONObject> m = new TreeMap<>();
             for (JSONArray x : new JSONArray[]{diary(c), d}) for (int i = 0; i < x.length(); i++) { JSONObject e = x.getJSONObject(i); m.put(e.optString("date") + "|" + e.optInt("id"), e); }
             write(new File(c.getFilesDir(), "diary.json"), new JSONArray(m.values()).toString());
+        }
+        JSONArray ss = b.optJSONArray("sessions");
+        if (ss != null) {
+            Map<Long, JSONObject> m = new TreeMap<>();
+            for (JSONArray x : new JSONArray[]{sessions(c), ss}) for (int i = 0; i < x.length(); i++) m.put(x.getJSONObject(i).optLong("t"), x.getJSONObject(i));
+            write(new File(c.getFilesDir(), "sessions.json"), new JSONArray(m.values()).toString());
         }
         if (l != null) {
             Map<String, JSONObject> m = new LinkedHashMap<>();
