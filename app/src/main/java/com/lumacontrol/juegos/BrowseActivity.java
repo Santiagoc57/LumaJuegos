@@ -47,7 +47,7 @@ public class BrowseActivity extends Activity implements Sheet.Changed {
             });
             LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1);
             bar.addView(q, ql);
-            bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar juegos con una foto", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
+            bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar varios juegos", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
             box.addView(bar);
             explore = Ui.col(this);
             box.addView(explore);

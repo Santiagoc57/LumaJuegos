@@ -40,7 +40,7 @@ public class LibraryActivity extends Activity implements Sheet.Changed {
         } else {
             LinearLayout bar = Ui.row(this);
             bar.addView(Ui.bold(this, "Mis juegos", 26), new LinearLayout.LayoutParams(0, -2, 1));
-            bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar con una foto", Ui.FG, v -> startActivity(new Intent(this, PhotoActivity.class))));
+            bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar varios juegos", Ui.FG, v -> startActivity(new Intent(this, PhotoActivity.class))));
             bar.addView(Ui.icon(this, R.drawable.ic_plus, "Agregar un juego", Ui.FG, v -> { if (lists) Sheet.create(this, null); else startActivity(new Intent(this, SearchActivity.class).putExtra("type", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }));
             box.addView(bar);
             box.addView(Ui.chips(this, new String[]{"Juegos", "Listas"}, i -> lists == (i == 1), i -> { lists = i == 1; draw(); }), Ui.lp(this, -1, -2, 0, 12, 0, 0));

@@ -25,8 +25,8 @@ public class ParseTest {
 
     @Test public void picksTheRightGame() throws Exception {
         List<JSONObject> l = Igdb.parse(new JSONArray("[{\"id\":1,\"name\":\"Mario Kart 8 Deluxe Booster\",\"platforms\":[130]},{\"id\":2,\"name\":\"Mario Kart 8\",\"platforms\":[41]},{\"id\":3,\"name\":\"Mario Kart 8 Deluxe\",\"platforms\":[130]}]"));
-        assertEquals(3, Igdb.closest(l, "MARIO KART 8: Deluxe", 130).getInt("id"));
-        assertNull(Igdb.closest(l, "Celeste", 130));
+        assertEquals(3, Igdb.closest(l, "MARIO KART 8: Deluxe", 130, "").getInt("id"));
+        assertNull(Igdb.closest(l, "Celeste", 130, ""));
     }
 
     @Test public void vagueDates() throws Exception {

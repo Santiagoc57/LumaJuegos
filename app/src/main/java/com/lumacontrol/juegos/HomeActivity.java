@@ -59,7 +59,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setOnClickListener(go);
         bar.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
-        bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar juegos con una foto", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
+        bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar varios juegos", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
         bar.setLayoutParams(Ui.lp(this, -1, 52, 16, 14, 16, 0));
         return bar;
     }

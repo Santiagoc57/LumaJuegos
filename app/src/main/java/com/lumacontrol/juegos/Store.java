@@ -83,7 +83,13 @@ final class Store {
 
     static synchronized void remove(Context c, int id) { lib(c).remove(id); flush(c); }
 
+    /** While adding many, the file is written once at the end. */
+    static boolean hold;
+
+    static synchronized void release(Context c) { hold = false; flush(c); }
+
     private static void flush(Context c) {
+        if (hold) return;
         JSONArray a = new JSONArray();
         for (JSONObject o : lib(c).values()) a.put(o);
         write(new File(c.getFilesDir(), "library.json"), a.toString());
@@ -181,6 +187,20 @@ final class Store {
         JSONArray g = list.optJSONArray("games");
         for (int i = 0; g != null && i < g.length(); i++) if (g.optJSONObject(i).optInt("id") == id) return i;
         return -1;
+    }
+
+    /** Into the list with that name, made if there is none. */
+    static synchronized void enlist(Context c, Map<String, List<JSONObject>> into) {
+        JSONArray a = lists(c);
+        try {
+            for (Map.Entry<String, List<JSONObject>> e : into.entrySet()) {
+                JSONObject o = null;
+                for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optString("name").equalsIgnoreCase(e.getKey())) o = a.getJSONObject(i);
+                if (o == null) a.put(o = new JSONObject().put("name", e.getKey()).put("games", new JSONArray()));
+                for (JSONObject g : e.getValue()) if (at(o, g.optInt("id")) < 0) o.getJSONArray("games").put(basic(g));
+            }
+        } catch (JSONException ignored) { }
+        saveLists(c, a);
     }
 
     // ---------- backup ----------

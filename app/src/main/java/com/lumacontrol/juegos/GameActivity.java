@@ -138,6 +138,9 @@ public class GameActivity extends Activity implements Sheet.Changed {
         if (users > 0) stat(nums, String.valueOf(users), "Jugadores", Ui.scoreColor(users));
         if (tm != null) {
             long main = tm.optLong("normally") > 0 ? tm.optLong("normally") : tm.optLong("hastily");
+            // with few reports the average can be absurd: finishing it never takes longer than doing it all
+            long whole = tm.optLong("completely");
+            if (whole > 0 && main > whole * 1.2) main = tm.optLong("hastily") > 0 && tm.optLong("hastily") <= whole ? tm.optLong("hastily") : 0;
             if (main > 0) stat(nums, Igdb.hours(main), "Terminarlo", Ui.FG);
             if (tm.optLong("completely") > 0) stat(nums, Igdb.hours(tm.optLong("completely")), "Al 100 %", Ui.FG);
         }

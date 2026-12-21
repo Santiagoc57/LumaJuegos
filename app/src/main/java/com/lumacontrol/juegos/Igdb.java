@@ -214,12 +214,12 @@ final class Igdb {
     }
 
     /** The game a photo names: the one whose title is closest, preferring the console seen. */
-    static JSONObject byName(Context c, String title, int platform) throws IOException {
+    static JSONObject byName(Context c, String title, int platform, String year) throws IOException {
         List<JSONObject> l = search(c, title, null);
-        return closest(l, title, platform);
+        return closest(l, title, platform, year);
     }
 
-    static JSONObject closest(List<JSONObject> l, String title, int platform) {
+    static JSONObject closest(List<JSONObject> l, String title, int platform, String year) {
         String t = norm(title);
         JSONObject best = null;
         int top = 0;
@@ -228,7 +228,7 @@ final class Igdb {
             String n = norm(g.optString("title"));
             int pts = n.equals(t) ? 100 : n.startsWith(t) || t.startsWith(n) ? 60 : n.contains(t) || t.contains(n) ? 40 : 0;
             if (pts == 0) continue;
-            pts += (has(g, platform) ? 30 : 0) - Math.min(i, 15);
+            pts += (has(g, platform) ? 30 : 0) + (!year.isEmpty() && year.equals(g.optString("year")) ? 35 : 0) - Math.min(i, 15);
             if (pts > top) { top = pts; best = g; }
         }
         return best;

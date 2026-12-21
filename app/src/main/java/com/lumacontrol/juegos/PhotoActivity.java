@@ -17,7 +17,8 @@ import java.util.*;
 /** From photos of a shelf or of the console's screen to your library: the AI reads the titles and you confirm them. */
 public class PhotoActivity extends Activity {
     LinearLayout box, out;
-    TextView status, add, pick;
+    TextView status, add, pick, write;
+    EditText names;
     final List<JSONObject> found = new ArrayList<>();
     final Set<Integer> off = new HashSet<>();
     String state = Store.STATUS[0];
@@ -31,13 +32,23 @@ public class PhotoActivity extends Activity {
         box.setPadding(p, Ui.dp(this, 14), p, Ui.dp(this, 40));
         sv.addView(box);
         setContentView(sv);
-        box.addView(Ui.backBar(this, "Agregar con fotos"));
+        box.addView(Ui.backBar(this, "Agregar varios juegos"));
         status = Ui.text(this, "Elige fotos de tu repisa, de las cajas o de la biblioteca de la consola. Que se lean los títulos. Las fotos se envían a OpenAI con tu clave para reconocerlos.", 15, Ui.SOFT);
         box.addView(status, Ui.lp(this, -1, -2, 0, 18, 0, 14));
         boolean ok = Ai.ready(this) && Igdb.ready(this);
         if (!ok) status.setText("Para reconocer las fotos necesito tu clave de " + (Igdb.ready(this) ? "OpenAI" : Ai.ready(this) ? "IGDB" : "IGDB y la de OpenAI") + ". Ponla en Ajustes.");
         pick = Ui.button(this, ok ? "Elegir fotos" : "Abrir Ajustes", true, v -> { if (ok) choose(); else { startActivity(new Intent(this, SettingsActivity.class)); finish(); } });
         box.addView(pick);
+        box.addView(Ui.mono(this, "O escribe una lista"), Ui.lp(this, -1, -2, 0, 26, 0, 8));
+        names = Ui.field(this, "Un juego por línea. Si quieres, con su consola y año:\nSuper Mario 64 | N64 | 1996", "");
+        names.setMinLines(3);
+        names.setMaxLines(6);
+        names.setGravity(Gravity.TOP);
+        names.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        box.addView(names);
+        box.addView(Ui.text(this, "Una línea que empiece con # pone los siguientes en una lista tuya con ese nombre.", 12, Ui.DIM), Ui.lp(this, -1, -2, 0, 6, 0, 10));
+        write = Ui.button(this, "Buscar estos juegos", false, v -> typed());
+        box.addView(write);
         out = Ui.col(this);
         box.addView(out);
     }
@@ -68,7 +79,7 @@ public class PhotoActivity extends Activity {
                         JSONObject x = a.getJSONObject(i);
                         say("Buscando " + x.optString("title") + "…");
                         int plat = Consoles.id(x.optString("platform"));
-                        JSONObject g = Igdb.byName(getApplicationContext(), x.optString("title"), plat);
+                        JSONObject g = Igdb.byName(getApplicationContext(), x.optString("title"), plat, "");
                         if (g == null) { lost.add(x.optString("title")); continue; }
                         if (plat > 0 && Igdb.has(g, plat)) g.put("platform", plat);
                         g.put("copy", x.optBoolean("physical", true) ? "Físico" : "Digital");
@@ -83,6 +94,46 @@ public class PhotoActivity extends Activity {
                 pick.setAlpha(1f);
                 pick.setText("Elegir más fotos");
                 status.setText((found.isEmpty() ? "No reconocí ningún juego. Prueba con una foto más cerca y con buena luz." : "Quita los que no sean y toca Agregar.") + (lost.isEmpty() ? "" : "\nNo encontré: " + String.join(", ", lost) + ".") + (bad.isEmpty() ? "" : "\nNo se pudo leer todo: " + bad));
+                draw();
+            });
+        });
+    }
+
+    /** «Nombre | consola | año», one per line (or split by «;»). */
+    void typed() {
+        if (!Igdb.ready(this)) { status.setText("Primero pon la clave de IGDB en Ajustes."); return; }
+        String[] lines = names.getText().toString().split("[\\n;]");
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(names.getWindowToken(), 0);
+        write.setEnabled(false);
+        write.setAlpha(0.5f);
+        Ui.WORK.submit(() -> {
+            List<String> lost = new ArrayList<>();
+            String list = "", bad = "";
+            for (int i = 0; i < lines.length; i++) {
+                String t = lines[i].trim();
+                if (t.isEmpty()) continue;
+                if (t.startsWith("#")) { list = t.substring(1).trim(); continue; }
+                String[] p = t.split("\\|");
+                String name = p[0].trim(), year = p.length > 2 ? p[2].trim() : "";
+                int k = i + 1, plat = p.length > 1 ? Consoles.id(p[1].trim()) : 0;
+                Ui.H.post(() -> write.setText("Buscando " + k + " de " + lines.length + "…"));
+                try {
+                    JSONObject g = Igdb.byName(getApplicationContext(), name, plat, year);
+                    if (g == null) { lost.add(name); continue; }
+                    // a PS4 game is played on the PS5 too
+                    if (plat > 0 && (Igdb.has(g, plat) || plat == 167 && Igdb.has(g, 48))) g.put("platform", plat);
+                    else for (int c : Consoles.mine(this)) if (Igdb.has(g, c)) { g.put("platform", c); break; }
+                    g.put("list", list);
+                    Ui.H.post(() -> { for (JSONObject o : found) if (o.optInt("id") == g.optInt("id")) return; found.add(g); if (Store.find(this, g.optInt("id")) != null) off.add(g.optInt("id")); });
+                } catch (Exception e) { bad = Ui.error(e); lost.add(name); }
+            }
+            String err = bad;
+            Ui.H.post(() -> {
+                if (isDestroyed()) return;
+                write.setEnabled(true);
+                write.setAlpha(1f);
+                write.setText("Buscar estos juegos");
+                status.setText((found.isEmpty() ? "No encontré ninguno." : "Encontré " + found.size() + ". Quita los que no sean y toca Agregar, al final.") + (lost.isEmpty() ? "" : "\nNo encontré: " + String.join(", ", lost) + ".") + (err.isEmpty() ? "" : "\n" + err));
                 draw();
             });
         });
@@ -125,7 +176,7 @@ public class PhotoActivity extends Activity {
             t.setPadding(Ui.dp(this, 12), 0, 0, 0);
             t.addView(Ui.one(Ui.bold(this, g.optString("title"), 15)));
             boolean had = Store.find(this, g.optInt("id")) != null;
-            t.addView(Ui.text(this, g.optString("year") + (g.optInt("platform") > 0 ? " · " + Consoles.name(g.optInt("platform")) : "") + " · " + g.optString("copy") + (had ? " · Ya lo tienes" : ""), 13, had ? Ui.LIVE : Ui.DIM));
+            t.addView(Ui.text(this, g.optString("year") + (g.optInt("platform") > 0 ? " · " + Consoles.name(g.optInt("platform")) : "") + (g.optString("copy").isEmpty() ? "" : " · " + g.optString("copy")) + (g.optString("list").isEmpty() ? "" : " · " + g.optString("list")) + (had ? " · Ya lo tienes" : ""), 13, had ? Ui.LIVE : Ui.DIM));
             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             CheckBox c = new CheckBox(this);
             c.setChecked(!off.contains(g.optInt("id")));
@@ -148,10 +199,15 @@ public class PhotoActivity extends Activity {
 
     void save() {
         int n = chosen();
+        Map<String, List<JSONObject>> into = new LinkedHashMap<>();
+        Store.hold = true;
         for (JSONObject g : found) {
             if (off.contains(g.optInt("id"))) continue;
+            if (!g.optString("list").isEmpty()) into.computeIfAbsent(g.optString("list"), k -> new ArrayList<>()).add(g);
             try { Store.save(this, g, new JSONObject().put("status", state).put("platform", g.optInt("platform")).put("copy", g.optString("copy"))); } catch (JSONException ignored) { }
         }
+        Store.release(this);
+        if (!into.isEmpty()) Store.enlist(this, into);
         Toast.makeText(this, n == 1 ? "1 juego agregado" : n + " juegos agregados", Toast.LENGTH_LONG).show();
         startActivity(new Intent(this, LibraryActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         finish();
