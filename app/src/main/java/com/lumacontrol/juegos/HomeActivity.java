@@ -124,7 +124,8 @@ public class HomeActivity extends Activity implements Sheet.Changed {
             else if (d.equals(now)) { iv.setImageResource(R.drawable.ic_plus); iv.setColorFilter(Ui.LIVE); int q = Ui.dp(this, 10); iv.setPadding(q, q, q, q); }
             b.addView(iv, Ui.lp(this, 38, 38, 0, 5, 0, 0));
             b.setContentDescription(Ui.date(day) + (s == null ? "" : ": " + s.optString("title") + ", " + Sheet.span(min.get(day))));
-            if (!d.isAfter(now)) b.setOnClickListener(v -> Sheet.recent(this, d.equals(now) ? "¿Qué jugaste hoy?" : "¿Qué jugaste el " + d.getDayOfMonth() + "?", g -> Sheet.time(this, g, day)));
+            if (s != null) b.setOnClickListener(v -> Sheet.day(this, day));
+            else if (!d.isAfter(now)) b.setOnClickListener(v -> Sheet.recent(this, d.equals(now) ? "¿Qué jugaste hoy?" : "¿Qué jugaste el " + d.getDayOfMonth() + "?", g -> Sheet.time(this, g, day)));
             r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         }
         c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));

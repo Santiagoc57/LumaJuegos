@@ -232,6 +232,18 @@ final class Sheet {
 
     static String span(int min) { return min < 60 ? min + " min" : min / 60 + " h" + (min % 60 == 0 ? "" : " " + min % 60); }
 
+    /** What you wrote down that day: tap one to remove it, or add more. */
+    static void day(Activity a, String date) {
+        List<JSONObject> l = new ArrayList<>();
+        JSONArray all = Store.sessions(a);
+        for (int i = 0; i < all.length(); i++) if (all.optJSONObject(i).optString("date").equals(date)) l.add(all.optJSONObject(i));
+        String[] n = new String[l.size()];
+        for (int i = 0; i < n.length; i++) n[i] = l.get(i).optString("title") + " · " + span(l.get(i).optInt("min"));
+        Ui.show(Ui.dialog(a, Ui.date(date)).setItems(n, (d, i) -> Ui.show(Ui.dialog(a, "¿Borrar este tiempo?").setMessage(n[i] + "\nTambién se resta de las horas del juego.").setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar", (x, y) -> { Store.unplay(a, l.get(i).optLong("t")); done(a); Ui.notice(a, "Tiempo borrado", null, null); })))
+                .setNegativeButton("Cerrar", null).setPositiveButton("Anotar más", (d, i) -> recent(a, "¿Qué jugaste?", g -> time(a, g, date))));
+    }
+
     /** How long you played that day. */
     static void time(Activity a, JSONObject g, String date) {
         LinearLayout box = Ui.col(a);
