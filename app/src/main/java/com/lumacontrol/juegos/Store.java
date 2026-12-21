@@ -12,8 +12,8 @@ import java.util.*;
 
 /** Your library, diary and lists as JSON files on the phone; keys and settings in preferences. There is no server behind. */
 final class Store {
-    static final String[] STATUS = {"Quiero jugar", "Jugando", "Terminado", "En pausa", "Abandonado"};
-    static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFF4ADE80, 0xFFFB923C, 0xFFA1A1AA};
+    static final String[] STATUS = {"Quiero jugar", "Jugando", "Completado", "Abandonado"};
+    static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFFFACC15, 0xFFA1A1AA};
     /** What a list card or a poster needs; the rest of the game is asked for again. */
     static final String[] BASIC = {"id", "title", "year", "date", "when", "poster", "platforms", "genres", "critic", "users"};
 
@@ -31,10 +31,17 @@ final class Store {
         if (mem == null) {
             LinkedHashMap<Integer, JSONObject> m = new LinkedHashMap<>();
             JSONArray a = array(c, "library.json");
-            for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null) m.put(o.optInt("id"), o); }
+            for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null) m.put(o.optInt("id"), today(o)); }
             mem = m;
         }
         return mem;
+    }
+
+    /** States that had another name before 1.4. */
+    static JSONObject today(JSONObject o) {
+        String s = o.optString("status");
+        try { if (s.equals("Terminado")) o.put("status", "Completado"); else if (s.equals("En pausa")) o.put("status", "Jugando"); } catch (JSONException ignored) { }
+        return o;
     }
 
     static synchronized JSONObject find(Context c, int id) { return lib(c).get(id); }
@@ -68,7 +75,7 @@ final class Store {
             o.put("updated", java.time.LocalDateTime.now().toString());
             if (!st.equals(was)) {
                 if (st.equals("Jugando") && o.optString("started").isEmpty()) o.put("started", now);
-                if (st.equals("Terminado") && o.optString("finished").isEmpty()) o.put("finished", now);
+                if (st.equals("Completado") && o.optString("finished").isEmpty()) o.put("finished", now);
             }
         } catch (JSONException ignored) { }
         lib(c).put(id, o);
@@ -82,6 +89,48 @@ final class Store {
     static synchronized void putBack(Context c, JSONObject o) { lib(c).put(o.optInt("id"), o); flush(c); }
 
     static synchronized void remove(Context c, int id) { lib(c).remove(id); flush(c); }
+
+    /** Many at once: they are from before, so nothing goes to the diary and no date is made up. */
+    static synchronized void mark(Context c, List<JSONObject> l, String status) {
+        String now = java.time.LocalDateTime.now().toString();
+        for (JSONObject g : l) try {
+            JSONObject o = find(c, g.optInt("id"));
+            if (o == null) {
+                o = basic(g).put("added", LocalDate.now().toString());
+                for (int k : Consoles.mine(c)) if (Igdb.has(g, k)) { o.put("platform", k); break; }
+            }
+            lib(c).put(g.optInt("id"), o.put("status", status).put("updated", now));
+        } catch (JSONException ignored) { }
+        flush(c);
+    }
+
+    /** Its release date moved. */
+    static synchronized void dates(Context c, int id, JSONObject from) {
+        JSONObject o = find(c, id);
+        if (o == null) return;
+        try { for (String k : new String[]{"date", "when", "year"}) o.put(k, from.optString(k)); } catch (JSONException ignored) { }
+        flush(c);
+    }
+
+    static synchronized void removeAll(Context c, List<JSONObject> l) { for (JSONObject g : l) lib(c).remove(g.optInt("id")); flush(c); }
+
+    /** Puts these games back exactly as they are now. */
+    static synchronized Runnable undo(Context c, List<JSONObject> l) {
+        Map<Integer, String> was = new LinkedHashMap<>();
+        for (JSONObject g : l) { JSONObject o = find(c, g.optInt("id")); was.put(g.optInt("id"), o == null ? "" : o.toString()); }
+        return () -> {
+            synchronized (Store.class) {
+                for (Map.Entry<Integer, String> e : was.entrySet()) try { if (e.getValue().isEmpty()) lib(c).remove(e.getKey()); else lib(c).put(e.getKey(), new JSONObject(e.getValue())); } catch (JSONException ignored) { }
+                flush(c);
+            }
+        };
+    }
+
+    static synchronized void unlist(Context c, String name, List<JSONObject> l) {
+        JSONArray a = lists(c);
+        for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i).optString("name").equals(name)) for (JSONObject g : l) { int at = at(a.optJSONObject(i), g.optInt("id")); if (at >= 0) a.optJSONObject(i).optJSONArray("games").remove(at); }
+        saveLists(c, a);
+    }
 
     /** While adding many, the file is written once at the end. */
     static boolean hold;
@@ -150,7 +199,7 @@ final class Store {
         String st = me == null ? "" : me.optString("status");
         try {
             a.put(new JSONObject().put("id", g.optInt("id")).put("title", g.optString("title")).put("poster", g.optString("poster")).put("date", date).put("min", min).put("t", System.currentTimeMillis()));
-            if (st.isEmpty() || st.equals(STATUS[0]) || st.equals("En pausa")) set.put("status", "Jugando");
+            if (st.isEmpty() || st.equals(STATUS[0])) set.put("status", "Jugando");
             set.put("hours", hours(me == null ? 0 : me.optDouble("hours", 0), min));
         } catch (JSONException ignored) { }
         write(new File(c.getFilesDir(), "sessions.json"), a.toString());
@@ -215,7 +264,7 @@ final class Store {
     static synchronized int restore(Context c, JSONObject b) throws JSONException {
         if (!"Luma Juegos".equals(b.optString("app"))) throw new JSONException("no es una copia de Luma Juegos");
         JSONArray a = b.getJSONArray("library"), d = b.optJSONArray("diary"), l = b.optJSONArray("lists");
-        for (int i = 0; i < a.length(); i++) lib(c).put(a.getJSONObject(i).getInt("id"), a.getJSONObject(i));
+        for (int i = 0; i < a.length(); i++) lib(c).put(a.getJSONObject(i).getInt("id"), today(a.getJSONObject(i)));
         flush(c);
         if (d != null) {
             Map<String, JSONObject> m = new TreeMap<>();

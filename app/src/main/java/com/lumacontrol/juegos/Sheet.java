@@ -96,7 +96,7 @@ final class Sheet {
         dates.addView(day(a, s, "started", "Empecé"), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(0, -2, 1);
         r2.leftMargin = Ui.dp(a, 10);
-        dates.addView(day(a, s, "finished", "Terminé"), r2);
+        dates.addView(day(a, s, "finished", "Completé"), r2);
         box.addView(dates);
 
         EditText review = Ui.field(a, "Qué te pareció", s.optString("review"));
@@ -132,8 +132,8 @@ final class Sheet {
         bottom(a, d, box);
     }
 
-    static final int[] ICON = {R.drawable.ic_clock, R.drawable.ic_pad, R.drawable.ic_check, R.drawable.ic_pause, R.drawable.ic_close};
-    static final String[] SHORT = {"Quiero", "Jugando", "Terminado", "En pausa", "Dejado"};
+    static final int[] ICON = {R.drawable.ic_clock, R.drawable.ic_pad, R.drawable.ic_trophy, R.drawable.ic_close};
+    static final String[] SHORT = {"Quiero", "Jugando", "Completado", "Dejado"};
 
     /** The states with their icon; the one it has is lit. Tapping saves at once and can be undone. */
     static LinearLayout states(Activity a, JSONObject g, Runnable after) {
@@ -156,15 +156,8 @@ final class Sheet {
             b.setContentDescription(st);
             b.setSelected(on);
             b.setOnClickListener(v -> {
-                if (on) { after.run(); edit(a, g); return; }
-                Runnable undo = Store.undo(a, g.optInt("id"));
-                JSONObject s = new JSONObject();
-                set(s, "status", st);
-                if (me == null || me.optInt("platform") == 0) for (int c : Consoles.mine(a)) if (Igdb.has(g, c)) { set(s, "platform", c); break; }
-                Store.save(a, g, s);
                 after.run();
-                done(a);
-                Ui.notice(a, g.optString("title") + ": " + st, "Deshacer", () -> { undo.run(); done(a); });
+                if (on) edit(a, g); else mark(a, g, st);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, 62), 1);
             if (i > 0) lp.leftMargin = Ui.dp(a, 5);
@@ -173,7 +166,18 @@ final class Sheet {
         return r;
     }
 
-    /** Keep a cover pressed, or pick a game with the middle button: state, time and the rest. */
+    static void mark(Activity a, JSONObject g, String st) {
+        JSONObject me = Store.find(a, g.optInt("id"));
+        Runnable undo = Store.undo(a, g.optInt("id"));
+        JSONObject s = new JSONObject();
+        set(s, "status", st);
+        if (me == null || me.optInt("platform") == 0) for (int c : Consoles.mine(a)) if (Igdb.has(g, c)) { set(s, "platform", c); break; }
+        Store.save(a, g, s);
+        done(a);
+        Ui.notice(a, g.optString("title") + ": " + st, "Deshacer", () -> { undo.run(); done(a); });
+    }
+
+    /** A game picked with the middle button: state, time and the rest. */
     static void quick(Activity a, JSONObject g) {
         Dialog d = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
         LinearLayout box = Ui.col(a);
@@ -217,7 +221,7 @@ final class Sheet {
         rest.removeIf(g -> g.optString("status").isEmpty() || g.optString("status").equals("Jugando"));
         rest.sort((x, y) -> y.optString("updated").compareTo(x.optString("updated")));
         l.addAll(rest);
-        if (l.isEmpty()) box.addView(Ui.text(a, "Busca el juego y mantén pulsada su carátula, o ábrelo.", 15, Ui.SOFT), Ui.lp(a, -1, -2, 16, 0, 16, 6));
+        if (l.isEmpty()) box.addView(Ui.text(a, "Busca el juego, ábrelo y toca el botón +.", 15, Ui.SOFT), Ui.lp(a, -1, -2, 16, 0, 16, 6));
         else {
             HorizontalScrollView hs = Ui.posters(a, l.subList(0, Math.min(20, l.size())));
             LinearLayout r = (LinearLayout) hs.getChildAt(0);

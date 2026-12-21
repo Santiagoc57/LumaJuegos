@@ -12,7 +12,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 /** What you're playing, what's coming to your consoles, what's popular and the classics. */
-public class HomeActivity extends Activity implements Sheet.Changed {
+public class HomeActivity extends Screen implements Sheet.Changed {
     static final String[][] ROWS = {{"soon", "Próximos lanzamientos"}, {"pop", "Lo más jugado ahora"}, {"new", "Recién salidos"}, {"classic", "Clásicos de tus consolas"}, {"coop", "Para jugar acompañado"}, {"short", "Cortos: menos de 10 horas"}, {"gems", "Joyas ocultas"}, {"best", "Los mejor calificados"}};
     LinearLayout box, mine;
     String built = "";
@@ -131,7 +131,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
         c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));
         long from = Store.p(this).getLong("timer", 0);
         JSONObject g = from == 0 ? null : Store.find(this, Store.p(this).getInt("timer_id", 0));
-        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", x -> { Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply(); mine(); })));
+        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", x -> { Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply(); if (Remind.on(this, Remind.TIMER)) Remind.put(this, Remind.TIMER, x, "Llevas " + Remind.LONG + " horas. ¿Sigues jugando?", java.time.LocalDateTime.now().plusHours(Remind.LONG)); mine(); })));
         else {
             Chronometer k = new Chronometer(this);
             k.setTypeface(Ui.strong);
@@ -152,6 +152,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
     /** Forgetting it on overnight is normal, so a long one is asked about instead of saved. */
     void stop(JSONObject g, long from) {
         int m = (int) Math.round((System.currentTimeMillis() - from) / 60000.0);
+        Remind.remove(this, Remind.TIMER, g.optInt("id"));
         Store.p(this).edit().remove("timer").remove("timer_id").apply();
         if (m < 1) { mine(); Ui.notice(this, "Menos de un minuto: no se guardó", null, null); }
         else if (m > 600) { mine(); Sheet.time(this, g, java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); }

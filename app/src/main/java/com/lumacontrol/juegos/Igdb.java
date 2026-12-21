@@ -187,15 +187,22 @@ final class Igdb {
         return sb.length() == 0 ? "0" : sb.toString();
     }
 
+    /** The dates of these games as IGDB has them now: {id: {date, when}}. */
+    static Map<Integer, JSONObject> fresh(Context c, List<Integer> ids) throws IOException {
+        Map<Integer, JSONObject> m = new HashMap<>();
+        for (int i = 0; i < ids.size(); i += 400) for (JSONObject g : parse(ask(c, "games", CARD + "where id = (" + android.text.TextUtils.join(",", ids.subList(i, Math.min(ids.size(), i + 400))) + "); limit 400;"))) m.put(g.optInt("id"), g);
+        return m;
+    }
+
     /** Everything for the game's page, kept a week. */
     static JSONObject full(Context c, int id) throws IOException {
-        File f = new File(c.getCacheDir(), "q_game_" + id + ".json");
+        File f = new File(c.getCacheDir(), "q_game3_" + id + ".json");
         try { if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7 * 86400_000L) return new JSONObject(Store.read(f)); } catch (Exception ignored) { }
         try {
             String mini = ".name,%1$s.first_release_date,%1$s.cover.image_id,%1$s.platforms";
             StringBuilder q = new StringBuilder(CARD.replace("; ", ",summary,storyline,themes.name,game_modes.name,player_perspectives.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,"
                     + "videos.name,videos.video_id,screenshots.image_id,artworks.image_id,collections,franchises,language_supports.language.locale,language_supports.language_support_type.name,"
-                    + "multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinemax,multiplayer_modes.splitscreen,release_dates.platform,total_rating"));
+                    + "multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinemax,multiplayer_modes.splitscreen,release_dates.platform,total_rating,rating_count,aggregated_rating_count,websites.url"));
             for (String k : new String[]{"similar_games", "remakes", "remasters", "ports", "expanded_games", "parent_game", "dlcs", "expansions"}) q.append(",").append(k).append(String.format(mini, k));
             JSONArray a = ask(c, "games", q + "; where id = " + id + ";");
             if (a.length() == 0) throw new IOException("IGDB no tiene este juego");

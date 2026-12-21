@@ -138,13 +138,12 @@ final class Ui {
         return iv;
     }
 
-    static int color(String status) { for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(status)) return Store.COLOR[i]; return DIM; }
 
     static int scoreColor(int v) { return v >= 75 ? 0xFF4ADE80 : v >= 50 ? 0xFFFACC15 : 0xFFF87171; }
 
     static String num(double v) { return v == Math.rint(v) ? String.valueOf((int) v) : String.format(Locale.ROOT, "%.1f", v); }
 
-    /** A poster: critics' score on the left, yours on the right, and below the colour of its state. */
+    /** A poster: critics' score on the left, the symbol of its state on the right and your score below. */
     static LinearLayout tile(Activity a, JSONObject g, int w) {
         LinearLayout col = col(a);
         col.setTag(g);
@@ -160,8 +159,9 @@ final class Ui {
         col.addView(t, new LinearLayout.LayoutParams(w, -2));
         TextView y = one(text(a, g.optString("year"), 11, DIM));
         col.addView(y, new LinearLayout.LayoutParams(w, -2));
-        col.setOnClickListener(v -> open(a, g));
-        col.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); Sheet.quick(a, g); return true; });
+        Selection sel = Selection.of(a);
+        col.setOnClickListener(v -> { if (sel != null && sel.active()) sel.toggle(g); else open(a, g); });
+        col.setOnLongClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); if (sel == null) Sheet.quick(a, g); else sel.toggle(g); return true; });
         decorate(a, fr, g);
         return col;
     }
@@ -171,13 +171,35 @@ final class Ui {
         JSONObject me = Store.find(a, g.optInt("id"));
         int critic = g.optInt("critic") > 0 ? g.optInt("critic") : g.optInt("users");
         if (critic > 0) fr.addView(chip(a, String.valueOf(critic), scoreColor(critic)), corner(a, Gravity.TOP | Gravity.LEFT));
-        if (me == null) return;
-        if (me.optDouble("score", 0) > 0) fr.addView(chip(a, "★ " + num(me.optDouble("score")), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
-        String st = me.optString("status");
-        if (st.isEmpty()) return;
-        TextView s = chip(a, st, 0xFF0B0B0C);
-        s.setBackground(round(color(st), dp(a, 6)));
-        fr.addView(s, corner(a, Gravity.BOTTOM | Gravity.RIGHT));
+        if (me != null) {
+            if (me.optDouble("score", 0) > 0) fr.addView(chip(a, "★ " + num(me.optDouble("score")), 0xFFFACC15), corner(a, Gravity.BOTTOM | Gravity.RIGHT));
+            for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(me.optString("status"))) {
+                ImageView s = new ImageView(a);
+                s.setImageResource(Sheet.ICON[i]);
+                s.setColorFilter(Store.COLOR[i]);
+                s.setContentDescription(Store.STATUS[i]);
+                s.setBackground(round(0xE60B0B0C, dp(a, 13)));
+                int p = dp(a, 5);
+                s.setPadding(p, p, p, p);
+                FrameLayout.LayoutParams lp = corner(a, Gravity.TOP | Gravity.RIGHT);
+                lp.width = lp.height = dp(a, 26);
+                fr.addView(s, lp);
+            }
+        }
+        Selection sel = Selection.of(a);
+        if (sel == null || !sel.has(g.optInt("id"))) return;
+        FrameLayout on = new FrameLayout(a);
+        GradientDrawable edge = round(0x805B21B6, dp(a, 8));
+        edge.setStroke(dp(a, 3), LIVE);
+        on.setBackground(edge);
+        ImageView ok = new ImageView(a);
+        ok.setImageResource(R.drawable.ic_check);
+        ok.setContentDescription("Seleccionado");
+        ok.setBackground(round(DEEP, dp(a, 19)));
+        int q = dp(a, 7);
+        ok.setPadding(q, q, q, q);
+        on.addView(ok, new FrameLayout.LayoutParams(dp(a, 38), dp(a, 38), Gravity.CENTER));
+        fr.addView(on, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private static TextView chip(Context a, String s, int color) {
@@ -236,6 +258,40 @@ final class Ui {
 
     /** The day it comes out, or what is known of it. */
     static String release(JSONObject g) { return g.optString("when").isEmpty() ? date(g.optString("date")) : g.optString("when"); }
+
+    /** Icons in a row; the chosen one opens to show its name. */
+    static HorizontalScrollView pills(Context c, String[] names, int[] icons, int[] tint, java.util.function.IntPredicate on, IntConsumer go) {
+        HorizontalScrollView hs = new HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = row(c);
+        hs.addView(r);
+        Runnable paint = () -> {
+            for (int i = 0; i < names.length; i++) {
+                boolean me = on.test(i);
+                LinearLayout b = (LinearLayout) r.getChildAt(i);
+                ((ImageView) b.getChildAt(0)).setColorFilter(me ? 0xFFFFFFFF : tint[i]);
+                b.getChildAt(1).setVisibility(me ? View.VISIBLE : View.GONE);
+                b.setBackground(me ? round(DEEP, dp(c, 21)) : outline(c, 21));
+                b.setSelected(me);
+            }
+        };
+        for (int i = 0; i < names.length; i++) {
+            int k = i;
+            LinearLayout b = row(c);
+            b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
+            ImageView ic = new ImageView(c);
+            ic.setImageResource(icons[i]);
+            b.addView(ic, new LinearLayout.LayoutParams(dp(c, 20), dp(c, 20)));
+            TextView t = bold(c, names[i], 14);
+            t.setPadding(dp(c, 8), 0, 0, 0);
+            b.addView(t);
+            b.setContentDescription(names[i]);
+            b.setOnClickListener(v -> { go.accept(k); android.transition.TransitionManager.beginDelayedTransition(r, new android.transition.AutoTransition().setOrdering(0).setDuration(160)); paint.run(); });
+            r.addView(b, lp(c, -2, 42, 0, 0, 7, 0));
+        }
+        paint.run();
+        return hs;
+    }
 
     // ---------- bottom bar ----------
     static final String[] NAV = {"Inicio", "Buscar", "Registrar", "Mis juegos", "Perfil"};
@@ -350,7 +406,7 @@ final class Ui {
         b.setOnClickListener(v -> { close.run(); if (go != null) go.run(); });
         card.addView(b);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        lp.setMargins(dp(a, 12), 0, dp(a, 12), dp(a, a instanceof GameActivity ? 20 : 96));
+        lp.setMargins(dp(a, 12), 0, dp(a, 12), dp(a, a instanceof GameActivity ? 88 : 96));
         root.addView(card, lp);
         card.setTranslationY(dp(a, 60));
         card.setAlpha(0f);
@@ -358,6 +414,9 @@ final class Ui {
         card.announceForAccessibility(what);
         card.postDelayed(close, act == null ? 3500 : 6000);
     }
+
+    /** For an address: «the-legend-of-zelda-n64». */
+    static String plain(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", ""); }
 
     static String error(Exception e) {
         String m = String.valueOf(e.getMessage());

@@ -11,7 +11,7 @@ import org.json.JSONObject;
 import java.util.*;
 
 /** Your numbers, the diary and the settings. */
-public class ProfileActivity extends Activity implements Sheet.Changed {
+public class ProfileActivity extends Screen implements Sheet.Changed {
     LinearLayout box;
 
     @Override protected void onCreate(Bundle b) {
@@ -40,7 +40,7 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
         List<JSONObject> all = Store.all(this);
         for (JSONObject g : all) {
             String st = g.optString("status");
-            if (st.equals("Terminado")) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
+            if (st.equals("Completado")) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
             if (st.equals("Jugando")) playing++;
             hours += g.optDouble("hours", 0);
             if (g.optDouble("score", 0) > 0) { scored++; sum += g.optDouble("score"); }
@@ -49,7 +49,7 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
             if (!st.equals(Store.STATUS[0])) for (int i = 0; gs != null && i < gs.length(); i++) gen.merge(gs.optString(i), 1, Integer::sum);
         }
         LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
-        tile(a, String.valueOf(done), "Terminados"); tile(a, String.valueOf(thisYear), "Este año"); tile(a, String.valueOf(playing), "Jugando");
+        tile(a, String.valueOf(done), "Completados"); tile(a, String.valueOf(thisYear), "Este año"); tile(a, String.valueOf(playing), "Jugando");
         tile(b, Ui.num(Math.round(hours)), "Horas"); tile(b, scored == 0 ? "—" : String.format(Locale.ROOT, "%.1f", sum / scored), "Tu promedio"); tile(b, String.valueOf(all.size()), "En total");
         box.addView(a, Ui.lp(this, -1, -2, 0, 16, 0, 0));
         box.addView(b, Ui.lp(this, -1, -2, 0, 8, 0, 0));
@@ -63,7 +63,8 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
         }
         bars("Tus consolas", on);
         bars("Lo que más juegas", gen);
-        option(R.drawable.ic_calendar, "Diario", "Lo que empezaste, terminaste y dejaste", new Intent(this, DiaryActivity.class), 26);
+        option(R.drawable.ic_calendar, "Diario", "Lo que empezaste, completaste y dejaste", new Intent(this, DiaryActivity.class), 26);
+        option(R.drawable.ic_bell, "Avisos", "Estrenos, recordatorios y partidas", new Intent(this, NoticesActivity.class), 8);
         option(R.drawable.ic_settings, "Ajustes", "Consolas, claves y copia de seguridad", new Intent(this, SettingsActivity.class), 8);
     }
 

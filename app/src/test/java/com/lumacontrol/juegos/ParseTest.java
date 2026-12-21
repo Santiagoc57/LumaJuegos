@@ -38,6 +38,16 @@ public class ParseTest {
         assertEquals("one exact date is enough", "", Igdb.when(new JSONArray("[{\"date\":5,\"human\":\"2026\"},{\"date\":5,\"human\":\"Dec 31, 2026\"}]"), 5));
     }
 
+    @Test public void steamAndStates() throws Exception {
+        assertEquals(782330, Steam.app(new JSONObject("{\"websites\":[{\"url\":\"https://doom.com\"},{\"url\":\"https://store.steampowered.com/app/782330/DOOM\"}]}")));
+        assertEquals(0, Steam.app(new JSONObject("{}")));
+        assertEquals("Muy bueno\nde verdad [sic]", Steam.plain("[h1]Muy  bueno[/h1]\n\n\nde [b]verdad[/b] [sic]"));
+        assertEquals("Completado", Store.today(new JSONObject("{\"status\":\"Terminado\"}")).optString("status"));
+        assertEquals("Jugando", Store.today(new JSONObject("{\"status\":\"En pausa\"}")).optString("status"));
+        assertEquals("2026-12-26", Remind.weekend(java.time.LocalDate.of(2026, 12, 21)).toString());
+        assertEquals("6:05 p. m.", Remind.hour(java.time.LocalTime.of(18, 5)));
+    }
+
     @Test public void streakAndHours() {
         java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 21);
         java.util.Set<String> days = new java.util.HashSet<>(java.util.Arrays.asList("2026-12-20", "2026-12-19", "2026-12-17"));

@@ -12,7 +12,7 @@ import org.json.JSONObject;
 import java.util.*;
 
 /** The search, and the «Ver todo» of each row of the home screen, filtered by console. */
-public class BrowseActivity extends Activity implements Sheet.Changed {
+public class BrowseActivity extends Screen implements Sheet.Changed {
     String section;
     EditText q;
     LinearLayout explore;

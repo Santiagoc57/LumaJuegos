@@ -8,7 +8,7 @@ import org.json.JSONObject;
 import java.util.*;
 
 /** Every time you started, finished, paused or dropped a game, by month. Long-press an entry to remove it. */
-public class DiaryActivity extends Activity {
+public class DiaryActivity extends Screen {
     static final String[] MONTH = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"};
     LinearLayout box;
 
@@ -32,7 +32,7 @@ public class DiaryActivity extends Activity {
         List<JSONObject> l = new ArrayList<>();
         for (int i = d.length() - 1; i >= 0; i--) l.add(d.optJSONObject(i));
         l.sort((x, y) -> y.optString("date").compareTo(x.optString("date")));
-        if (l.isEmpty()) box.addView(Ui.text(this, "Aquí queda cada juego que empieces, termines o dejes, con su fecha y tu nota.", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 24, 0, 0));
+        if (l.isEmpty()) box.addView(Ui.text(this, "Aquí queda cada juego que empieces, completes o dejes, con su fecha y tu nota.", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 24, 0, 0));
         String month = "";
         for (JSONObject e : l) {
             String date = e.optString("date");
@@ -47,7 +47,7 @@ public class DiaryActivity extends Activity {
             LinearLayout t = Ui.col(this);
             t.setPadding(Ui.dp(this, 12), 0, 0, 0);
             t.addView(Ui.one(Ui.bold(this, e.optString("title"), 16)));
-            TextView st = Ui.text(this, e.optString("status") + (e.optInt("platform") > 0 ? " · " + Consoles.name(e.optInt("platform")) : "") + (e.optDouble("hours", 0) > 0 ? " · " + Ui.num(e.optDouble("hours")) + " h" : ""), 13, Ui.color(e.optString("status")));
+            TextView st = Ui.text(this, Store.today(e).optString("status") + (e.optInt("platform") > 0 ? " · " + Consoles.name(e.optInt("platform")) : "") + (e.optDouble("hours", 0) > 0 ? " · " + Ui.num(e.optDouble("hours")) + " h" : ""), 13, Ui.color(e.optString("status")));
             t.addView(st);
             if (!e.optString("review").isEmpty()) { TextView n = Ui.text(this, e.optString("review"), 13, Ui.SOFT); n.setMaxLines(2); t.addView(n); }
             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

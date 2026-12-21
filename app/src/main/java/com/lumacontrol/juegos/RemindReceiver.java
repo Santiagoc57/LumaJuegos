@@ -1,0 +1,14 @@
+package com.lumacontrol.juegos;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+/** The hour came, or the phone restarted (which forgets alarms): show what's due and set the next. */
+public class RemindReceiver extends BroadcastReceiver {
+    @Override public void onReceive(Context ctx, Intent i) {
+        PendingResult r = goAsync();
+        Context c = ctx.getApplicationContext();
+        new Thread(() -> { try { Remind.fire(c); } catch (Exception ignored) { } finally { r.finish(); } }).start();
+    }
+}
