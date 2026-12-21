@@ -415,6 +415,8 @@ final class Ui {
         card.postDelayed(close, act == null ? 3500 : 6000);
     }
 
+    static int color(String status) { for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(status)) return Store.COLOR[i]; return DIM; }
+
     /** For an address: «the-legend-of-zelda-n64». */
     static String plain(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", ""); }
 
