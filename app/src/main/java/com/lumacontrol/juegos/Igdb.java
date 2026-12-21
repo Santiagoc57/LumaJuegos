@@ -1,0 +1,214 @@
+package com.lumacontrol.juegos;
+
+import android.content.Context;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.*;
+
+/** IGDB (igdb.com, by Twitch): the games database. Read only, 4 questions per second. */
+final class Igdb {
+    static final String IMG = "https://images.igdb.com/igdb/image/upload/";
+    static final String CARD = "fields name,first_release_date,cover.image_id,platforms,genres.name,total_rating_count,aggregated_rating,rating; ";
+    /** Whole games: not DLC, seasons, mods or special editions. */
+    static final String REAL = "version_parent = null & game_type = (0,4,8,9,10,11)";
+
+    static boolean ready(Context c) { return !Store.s(c, "igdb_id").isEmpty() && !Store.s(c, "igdb_secret").isEmpty(); }
+
+    // ---------- talking to IGDB ----------
+    private static long last;
+
+    /** Spaces the questions so there are never more than 4 per second. */
+    private static synchronized void turn() {
+        long wait = last + 260 - System.currentTimeMillis();
+        if (wait > 0) try { Thread.sleep(wait); } catch (InterruptedException ignored) { }
+        last = System.currentTimeMillis();
+    }
+
+    static synchronized String token(Context c, boolean fresh) throws IOException {
+        String t = Store.s(c, "igdb_token");
+        long until = Store.p(c).getLong("igdb_until", 0);
+        if (!fresh && !t.isEmpty() && System.currentTimeMillis() < until) return t;
+        try {
+            JSONObject r = new JSONObject(Net.post("https://id.twitch.tv/oauth2/token", "client_id=" + Net.enc(Store.s(c, "igdb_id")) + "&client_secret=" + Net.enc(Store.s(c, "igdb_secret")) + "&grant_type=client_credentials"));
+            t = r.getString("access_token");
+            Store.p(c).edit().putString("igdb_token", t).putLong("igdb_until", System.currentTimeMillis() + (r.optLong("expires_in", 3600) - 600) * 1000).apply();
+            return t;
+        } catch (JSONException e) { throw new IOException("Twitch respondió algo inesperado"); }
+        catch (IOException e) { throw String.valueOf(e.getMessage()).matches("HTTP 4\\d\\d.*") ? new IOException("Twitch no aceptó la clave. Revisa el ID y el secreto en Ajustes.") : e; }
+    }
+
+    static JSONArray ask(Context c, String what, String query) throws IOException {
+        if (!ready(c)) throw new IOException("Falta la clave de IGDB. Ponla en Ajustes.");
+        for (int n = 0; ; n++) {
+            turn();
+            try { return new JSONArray(Net.post("https://api.igdb.com/v4/" + what, query, "Client-ID", Store.s(c, "igdb_id"), "Authorization", "Bearer " + token(c, false), "Accept", "application/json")); }
+            catch (JSONException e) { throw new IOException("IGDB respondió algo inesperado"); }
+            catch (IOException e) {
+                String m = String.valueOf(e.getMessage());
+                if (n > 1) throw e;
+                if (m.startsWith("HTTP 401")) token(c, true);
+                else if (m.startsWith("HTTP 429") || m.startsWith("HTTP 5")) try { Thread.sleep(700); } catch (InterruptedException ignored) { }
+                else throw e;
+            }
+        }
+    }
+
+    /** The same question within «hours» is answered from the phone; without network, the last answer is used. */
+    static List<JSONObject> games(Context c, String query, int hours) throws IOException {
+        File f = new File(c.getCacheDir(), "q_" + Integer.toHexString(query.hashCode()) + "_" + query.length() + ".json");
+        try { if (f.exists() && System.currentTimeMillis() - f.lastModified() < hours * 3600_000L) return parse(new JSONArray(Store.read(f))); } catch (Exception ignored) { }
+        try {
+            JSONArray a = ask(c, "games", query);
+            Store.write(f, a.toString());
+            return parse(a);
+        } catch (IOException e) {
+            if (f.exists()) try { return parse(new JSONArray(Store.read(f))); } catch (Exception ignored) { }
+            throw e;
+        }
+    }
+
+    // ---------- reading the answers ----------
+    static List<JSONObject> parse(JSONArray a) {
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject g = a.optJSONObject(i); if (g != null && !g.optString("name").isEmpty()) out.add(card(g)); }
+        return out;
+    }
+
+    static JSONObject card(JSONObject g) {
+        try {
+            String date = g.optLong("first_release_date") == 0 ? "" : day(g.optLong("first_release_date"));
+            JSONObject cv = g.optJSONObject("cover");
+            JSONArray genres = new JSONArray(), gs = g.optJSONArray("genres");
+            for (int i = 0; gs != null && i < gs.length(); i++) if (gs.optJSONObject(i) != null) genres.put(genre(gs.optJSONObject(i).optString("name")));
+            return new JSONObject().put("id", g.optInt("id")).put("title", g.optString("name")).put("date", date).put("year", date.isEmpty() ? "" : date.substring(0, 4))
+                    .put("poster", cv == null ? "" : cv.optString("image_id")).put("platforms", ids(g.optJSONArray("platforms"))).put("genres", genres)
+                    .put("critic", (int) Math.round(g.optDouble("aggregated_rating", 0))).put("users", (int) Math.round(g.optDouble("rating", 0)));
+        } catch (JSONException e) { return new JSONObject(); }
+    }
+
+    static String day(long unix) { return Instant.ofEpochSecond(unix).atZone(ZoneOffset.UTC).toLocalDate().toString(); }
+
+    /** Platforms come as numbers or, when asked for their name, as objects. */
+    static JSONArray ids(JSONArray a) {
+        JSONArray out = new JSONArray();
+        for (int i = 0; a != null && i < a.length(); i++) out.put(a.optJSONObject(i) == null ? a.optInt(i) : a.optJSONObject(i).optInt("id"));
+        return out;
+    }
+
+    static final String[][] GENRES = {{"Role-playing (RPG)", "Rol"}, {"Shooter", "Disparos"}, {"Adventure", "Aventura"}, {"Platform", "Plataformas"}, {"Puzzle", "Puzle"}, {"Racing", "Carreras"},
+            {"Sport", "Deportes"}, {"Fighting", "Pelea"}, {"Strategy", "Estrategia"}, {"Turn-based strategy (TBS)", "Por turnos"}, {"Real Time Strategy (RTS)", "Estrategia en tiempo real"}, {"Tactical", "Táctica"},
+            {"Simulator", "Simulación"}, {"Hack and slash/Beat 'em up", "Acción"}, {"Music", "Música"}, {"Visual Novel", "Novela visual"}, {"Card & Board Game", "Cartas y mesa"}, {"Point-and-click", "Point and click"}, {"Quiz/Trivia", "Preguntas"}};
+
+    static String genre(String en) { for (String[] g : GENRES) if (g[0].equals(en)) return g[1]; return en; }
+
+    // ---------- what the screens ask for ----------
+    static long now() { return System.currentTimeMillis() / 3600_000L * 3600L; }  // by the hour, so the saved answer is found again
+
+    static long today() { return LocalDate.now().atStartOfDay(ZoneOffset.UTC).toEpochSecond(); }
+
+    static String esc(String s) { return s.replace("\\", " ").replace("\"", " ").replace(";", " ").trim(); }
+
+    static List<JSONObject> search(Context c, String q, List<Integer> on) throws IOException {
+        return games(c, CARD + "search \"" + esc(q) + "\"; where " + REAL + (on == null ? "" : " & platforms = " + Consoles.in(on)) + "; limit 60;", 24);
+    }
+
+    /** One of the rows of the home screen, or its «Ver todo». */
+    static List<JSONObject> section(Context c, String id, List<Integer> on, int limit, int offset) throws IOException {
+        String base = CARD + "where " + REAL + " & cover != null & platforms = " + Consoles.in(on), page = " limit " + limit + "; offset " + offset + ";";
+        long t = today(), day = 86400;
+        switch (id) {
+            case "soon": return games(c, base + " & first_release_date > " + t + " & first_release_date < " + (t + 240 * day) + " & hypes > 2; sort first_release_date asc;" + page, 12);
+            case "new": return games(c, base + " & first_release_date <= " + t + " & first_release_date > " + (t - 100 * day) + " & total_rating_count > 1; sort total_rating_count desc;" + page, 12);
+            case "best": return games(c, base + " & total_rating_count > 150; sort total_rating desc;" + page, 72);
+            case "coop": return games(c, base + " & (multiplayer_modes.offlinecoop = true | game_modes = (4)) & total_rating_count > 20; sort total_rating_count desc;" + page, 72);
+            case "short": {
+                JSONArray a = ask(c, "game_time_to_beats", "fields game_id,normally; where normally > 3600 & normally < 36000 & count > 15; sort count desc; limit 400;");
+                return games(c, base + " & id = (" + join(a, "game_id") + ") & total_rating > 74; sort total_rating_count desc;" + page, 72);
+            }
+            case "pop": {
+                // what people are playing now, in IGDB's own order
+                File f = new File(c.getCacheDir(), "q_pop.json");
+                JSONArray a;
+                try { if (System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) throw new IOException(); a = new JSONArray(Store.read(f)); }
+                catch (Exception e) { a = ask(c, "popularity_primitives", "fields game_id,value; where popularity_type = 3; sort value desc; limit 400;"); Store.write(f, a.toString()); }
+                if (a.length() == 0) return new ArrayList<>();
+                List<JSONObject> l = games(c, base + " & id = (" + join(a, "game_id") + "); limit 400;", 12);
+                Map<Integer, Integer> rank = new HashMap<>();
+                for (int i = 0; i < a.length(); i++) rank.putIfAbsent(a.optJSONObject(i).optInt("game_id"), i);
+                l.sort(Comparator.comparingInt(g -> rank.getOrDefault(g.optInt("id"), 9999)));
+                return offset >= l.size() ? new ArrayList<>() : new ArrayList<>(l.subList(offset, Math.min(l.size(), offset + limit)));
+            }
+            default: return games(c, base + " & total_rating_count > 15; sort total_rating_count desc;" + page, 72);  // «classic»: the best known of those consoles
+        }
+    }
+
+    static String join(JSONArray a, String k) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) sb.append(i == 0 ? "" : ",").append(a.optJSONObject(i).optInt(k));
+        return sb.length() == 0 ? "0" : sb.toString();
+    }
+
+    /** Everything for the game's page, kept a week. */
+    static JSONObject full(Context c, int id) throws IOException {
+        File f = new File(c.getCacheDir(), "q_game_" + id + ".json");
+        try { if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7 * 86400_000L) return new JSONObject(Store.read(f)); } catch (Exception ignored) { }
+        try {
+            String mini = ".name,%1$s.first_release_date,%1$s.cover.image_id,%1$s.platforms";
+            StringBuilder q = new StringBuilder(CARD.replace("; ", ",summary,storyline,themes.name,game_modes.name,player_perspectives.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,"
+                    + "videos.name,videos.video_id,screenshots.image_id,artworks.image_id,collections,franchises,language_supports.language.locale,language_supports.language_support_type.name,"
+                    + "multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinemax,multiplayer_modes.splitscreen,release_dates.date,release_dates.platform,total_rating"));
+            for (String k : new String[]{"similar_games", "remakes", "remasters", "ports", "expanded_games", "parent_game", "dlcs", "expansions"}) q.append(",").append(k).append(String.format(mini, k));
+            JSONArray a = ask(c, "games", q + "; where id = " + id + ";");
+            if (a.length() == 0) throw new IOException("IGDB no tiene este juego");
+            JSONObject g = a.getJSONObject(0);
+            try { JSONArray t = ask(c, "game_time_to_beats", "fields hastily,normally,completely,count; where game_id = " + id + ";"); if (t.length() > 0) g.put("time", t.getJSONObject(0)); } catch (IOException ignored) { }
+            JSONArray col = g.optJSONArray("collections"), fr = g.optJSONArray("franchises");
+            String in = col != null && col.length() > 0 ? "collections = (" + col.join(",") + ")" : fr != null && fr.length() > 0 ? "franchises = (" + fr.join(",") + ")" : "";
+            if (!in.isEmpty()) try { g.put("saga", ask(c, "games", CARD + "where " + in + " & " + REAL + " & first_release_date != null; sort first_release_date asc; limit 40;")); } catch (IOException ignored) { }
+            Store.write(f, g.toString());
+            return g;
+        } catch (JSONException e) { throw new IOException("IGDB respondió algo inesperado"); }
+        catch (IOException e) {
+            if (f.exists()) try { return new JSONObject(Store.read(f)); } catch (Exception ignored) { }
+            throw e;
+        }
+    }
+
+    /** The game a photo names: the one whose title is closest, preferring the console seen. */
+    static JSONObject byName(Context c, String title, int platform) throws IOException {
+        List<JSONObject> l = search(c, title, null);
+        return closest(l, title, platform);
+    }
+
+    static JSONObject closest(List<JSONObject> l, String title, int platform) {
+        String t = norm(title);
+        JSONObject best = null;
+        int top = 0;
+        for (int i = 0; i < l.size(); i++) {
+            JSONObject g = l.get(i);
+            String n = norm(g.optString("title"));
+            int pts = n.equals(t) ? 100 : n.startsWith(t) || t.startsWith(n) ? 60 : n.contains(t) || t.contains(n) ? 40 : 0;
+            if (pts == 0) continue;
+            pts += (has(g, platform) ? 30 : 0) - Math.min(i, 15);
+            if (pts > top) { top = pts; best = g; }
+        }
+        return best;
+    }
+
+    static boolean has(JSONObject g, int platform) {
+        JSONArray p = g.optJSONArray("platforms");
+        for (int i = 0; p != null && i < p.length(); i++) if (p.optInt(i) == platform) return true;
+        return false;
+    }
+
+    static String norm(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", ""); }
+
+    /** «12 h» from seconds. */
+    static String hours(long sec) { return sec <= 0 ? "—" : sec < 5400 ? Math.round(sec / 60f) + " min" : Math.round(sec / 3600f) + " h"; }
+}

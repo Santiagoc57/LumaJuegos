@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:name=".App" android:theme="@style/AppTheme" android:label="Luma Juegos" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher"
+        android:allowBackup="true" android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/backup31" android:supportsRtl="true">
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <activity android:name=".BrowseActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".GameActivity" android:exported="false"/>
+        <activity android:name=".LibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <activity android:name=".ProfileActivity" android:exported="false"/>
+        <activity android:name=".DiaryActivity" android:exported="false"/>
+        <activity android:name=".PhotoActivity" android:exported="false"/>
+        <activity android:name=".SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
+    </application>
+</manifest>

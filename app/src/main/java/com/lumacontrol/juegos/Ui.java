@@ -1,0 +1,350 @@
+package com.lumacontrol.juegos;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+/** Shared bits of the dark Luma look, built in code. */
+final class Ui {
+    static final int BG = 0xFF050506, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF141417, PANEL = 0xFF1E1E22, LIVE = 0xFF22C55E, DEEP = 0xFF166534;
+    static final ExecutorService IMGS = Executors.newFixedThreadPool(4), WORK = Executors.newFixedThreadPool(3);
+    static final Handler H = new Handler(Looper.getMainLooper());
+
+    static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
+
+    static TextView text(Context c, String s, float sp, int color) {
+        TextView t = new TextView(c);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(color);
+        return t;
+    }
+
+    static TextView bold(Context c, String s, float sp) {
+        TextView t = text(c, s, sp, FG);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
+    static TextView one(TextView t) { t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
+
+    static TextView mono(Context c, String s) {
+        TextView t = text(c, s.toUpperCase(Locale.ROOT), 11, SOFT);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setLetterSpacing(0.16f);
+        return t;
+    }
+
+    static GradientDrawable round(int color, float radius) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(radius); return g; }
+
+    static GradientDrawable outline(Context c, int radiusDp) { GradientDrawable g = round(0xFF111114, dp(c, radiusDp)); g.setStroke(dp(c, 1), 0x24FFFFFF); return g; }
+
+    static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
+
+    static LinearLayout row(Context c) { LinearLayout l = new LinearLayout(c); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
+
+    static LinearLayout.LayoutParams lp(Context c, int w, int h, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w > 0 ? dp(c, w) : w, h > 0 ? dp(c, h) : h);
+        p.setMargins(dp(c, l), dp(c, t), dp(c, r), dp(c, b));
+        return p;
+    }
+
+    static ImageView icon(Context c, int res, String desc, int color, View.OnClickListener l) {
+        ImageView i = new ImageView(c);
+        i.setImageResource(res);
+        i.setColorFilter(color);
+        int p = dp(c, 9);
+        i.setPadding(p, p, p, p);
+        i.setContentDescription(desc);
+        i.setOnClickListener(l);
+        i.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 42), dp(c, 42)));
+        return i;
+    }
+
+    static ImageView glass(Context c, int res, String desc, View.OnClickListener l) { ImageView i = icon(c, res, desc, FG, l); i.setBackgroundResource(R.drawable.glass); return i; }
+
+    static LinearLayout backBar(Activity a, String title) {
+        LinearLayout bar = row(a);
+        bar.addView(glass(a, R.drawable.ic_back, "Volver", v -> a.finish()));
+        TextView t = one(bold(a, title, 22));
+        t.setPadding(dp(a, 14), 0, 0, 0);
+        bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        return bar;
+    }
+
+    static TextView button(Context c, String s, boolean main, View.OnClickListener l) {
+        TextView t = bold(c, s, 15);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(main ? 0xFF052E16 : FG);
+        t.setBackground(main ? round(LIVE, dp(c, 24)) : outline(c, 24));
+        t.setMinHeight(dp(c, 48));
+        t.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    /** Text chips in one line that scrolls. «on» returns whether each is lit; tapping calls «go» and repaints. */
+    static HorizontalScrollView chips(Context c, String[] names, java.util.function.IntPredicate on, IntConsumer go) {
+        HorizontalScrollView hs = new HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = row(c);
+        hs.addView(r);
+        Runnable paint = () -> { for (int i = 0; i < r.getChildCount(); i++) { boolean me = on.test(i); View b = r.getChildAt(i); b.setBackground(me ? round(DEEP, dp(c, 20)) : outline(c, 20)); b.setSelected(me); ((TextView) b).setTextColor(me ? 0xFFFFFFFF : SOFT); } };
+        for (int i = 0; i < names.length; i++) {
+            int k = i;
+            TextView t = text(c, names[i], 14, SOFT);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(c, 16), 0, dp(c, 16), 0);
+            t.setOnClickListener(v -> { go.accept(k); paint.run(); });
+            r.addView(t, lp(c, -2, 40, 0, 0, 7, 0));
+        }
+        paint.run();
+        return hs;
+    }
+
+    /** The cover when it arrives; tagged so a reused view never shows another game's. */
+    static void cover(ImageView iv, String id, String size, int w) {
+        iv.setTag(id);
+        iv.setImageBitmap(null);
+        if (id.isEmpty()) return;
+        Bitmap hit = Img.MEM.get(size + id + "@" + w);
+        if (hit != null) { iv.setImageBitmap(hit); return; }
+        Context c = iv.getContext().getApplicationContext();
+        IMGS.submit(() -> { Bitmap b = Img.get(c, id, size, w); if (b != null) H.post(() -> { if (id.equals(iv.getTag())) iv.setImageBitmap(b); }); });
+    }
+
+    static ImageView pic(Context c, int radius) {
+        ImageView iv = new ImageView(c);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackground(round(CARD, dp(c, radius)));
+        iv.setClipToOutline(true);
+        return iv;
+    }
+
+    static int color(String status) { for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(status)) return Store.COLOR[i]; return DIM; }
+
+    static int scoreColor(int v) { return v >= 75 ? 0xFF4ADE80 : v >= 50 ? 0xFFFACC15 : 0xFFF87171; }
+
+    static String num(double v) { return v == Math.rint(v) ? String.valueOf((int) v) : String.format(Locale.ROOT, "%.1f", v); }
+
+    /** A poster: critics' score on the left, yours on the right, and below the colour of its state. */
+    static LinearLayout tile(Activity a, JSONObject g, int w) {
+        LinearLayout col = col(a);
+        col.setTag(g);
+        FrameLayout fr = new FrameLayout(a);
+        ImageView iv = pic(a, 8);
+        fr.addView(iv, new FrameLayout.LayoutParams(w, w * 4 / 3));
+        cover(iv, g.optString("poster"), "cover_big", w);
+        col.addView(fr);
+        TextView t = one(text(a, g.optString("title"), 12, FG));
+        t.setPadding(0, dp(a, 6), 0, 0);
+        col.addView(t, new LinearLayout.LayoutParams(w, -2));
+        TextView y = one(text(a, g.optString("year"), 11, DIM));
+        col.addView(y, new LinearLayout.LayoutParams(w, -2));
+        col.setOnClickListener(v -> open(a, g));
+        col.setOnLongClickListener(v -> { Sheet.edit(a, g); return true; });
+        decorate(a, fr, g);
+        return col;
+    }
+
+    static void decorate(Context a, FrameLayout fr, JSONObject g) {
+        for (int i = fr.getChildCount() - 1; i > 0; i--) fr.removeViewAt(i);
+        JSONObject me = Store.find(a, g.optInt("id"));
+        int critic = g.optInt("critic") > 0 ? g.optInt("critic") : g.optInt("users");
+        if (critic > 0) fr.addView(chip(a, String.valueOf(critic), scoreColor(critic)), corner(a, Gravity.TOP | Gravity.LEFT));
+        if (me == null) return;
+        if (me.optDouble("score", 0) > 0) fr.addView(chip(a, "★ " + num(me.optDouble("score")), 0xFFFACC15), corner(a, Gravity.TOP | Gravity.RIGHT));
+        String st = me.optString("status");
+        if (st.isEmpty()) return;
+        TextView s = chip(a, st, 0xFF0B0B0C);
+        s.setBackground(round(color(st), dp(a, 6)));
+        fr.addView(s, corner(a, Gravity.BOTTOM | Gravity.RIGHT));
+    }
+
+    private static TextView chip(Context a, String s, int color) {
+        TextView t = bold(a, s, 11);
+        t.setTextColor(color);
+        t.setBackground(round(0xCC0B0B0C, dp(a, 6)));
+        t.setPadding(dp(a, 6), dp(a, 2), dp(a, 6), dp(a, 2));
+        return t;
+    }
+
+    private static FrameLayout.LayoutParams corner(Context a, int g) { FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, g); int m = dp(a, 5); p.setMargins(m, m, m, m); return p; }
+
+    /** After any change: scores and states again, without reloading anything. */
+    static void redecorate(View v) {
+        if (!(v instanceof ViewGroup)) return;
+        ViewGroup g = (ViewGroup) v;
+        if (g.getTag() instanceof JSONObject && g.getChildCount() > 0 && g.getChildAt(0) instanceof FrameLayout) { decorate(v.getContext(), (FrameLayout) g.getChildAt(0), (JSONObject) g.getTag()); return; }
+        for (int i = 0; i < g.getChildCount(); i++) redecorate(g.getChildAt(i));
+    }
+
+    static HorizontalScrollView posters(Activity a, List<JSONObject> l) {
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = new LinearLayout(a);
+        r.setPadding(dp(a, 16), 0, dp(a, 6), 0);
+        for (JSONObject g : l) r.addView(tile(a, g, dp(a, 118)), lp(a, 118, -2, 0, 0, 10, 0));
+        hs.addView(r);
+        return hs;
+    }
+
+    /** Three posters per line. */
+    static void fill(Activity a, GridLayout grid, List<JSONObject> l) {
+        int gap = dp(a, 8), w = (a.getResources().getDisplayMetrics().widthPixels - dp(a, 32) - 2 * gap) / 3;
+        for (JSONObject g : l) {
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = w;
+            lp.setMargins(grid.getChildCount() % 3 == 0 ? 0 : gap, 0, 0, dp(a, 14));
+            lp.setGravity(Gravity.TOP);
+            grid.addView(tile(a, g, w), lp);
+        }
+    }
+
+    static void open(Activity a, JSONObject g) { a.startActivity(new Intent(a, GameActivity.class).putExtra("game", Store.basic(g).toString())); }
+
+    static String names(JSONArray platforms) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; platforms != null && i < platforms.length(); i++) { String n = Consoles.name(platforms.optInt(i)); if (!n.isEmpty()) sb.append(sb.length() == 0 ? "" : ", ").append(n); }
+        return sb.toString();
+    }
+
+    static final String[] MONTHS = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
+
+    static String date(String iso) {
+        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1] + " " + d.getYear(); } catch (Exception e) { return ""; }
+    }
+
+    // ---------- bottom bar ----------
+    static final String[] NAV = {"Inicio", "Mis juegos", "Perfil"};
+
+    static FrameLayout withNav(Activity a, View content, int current) {
+        FrameLayout root = new FrameLayout(a);
+        root.setBackgroundColor(BG);
+        content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(), dp(a, 96));
+        ((ViewGroup) content).setClipToPadding(false);
+        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        View fade = new View(a);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0xE6050506}));
+        root.addView(fade, new FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
+        LinearLayout bar = new LinearLayout(a);
+        bar.setBackground(round(PANEL, dp(a, 28)));
+        int p = dp(a, 5);
+        bar.setPadding(p, p, p, p);
+        bar.setElevation(dp(a, 8));
+        int[] icons = {R.drawable.ic_home, R.drawable.ic_pad, R.drawable.ic_person};
+        Class<?>[] to = {HomeActivity.class, LibraryActivity.class, ProfileActivity.class};
+        for (int i = 0; i < NAV.length; i++) {
+            int k = i;
+            boolean on = i == current;
+            LinearLayout b = col(a);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, dp(a, 7), 0, dp(a, 7));
+            if (on) b.setBackground(round(0xFF14532D, dp(a, 23)));
+            ImageView ic = new ImageView(a);
+            ic.setImageResource(icons[i]);
+            ic.setColorFilter(on ? LIVE : SOFT);
+            b.addView(ic, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 22)));
+            TextView lab = one(text(a, NAV[i], 11, on ? LIVE : SOFT));
+            lab.setGravity(Gravity.CENTER);
+            b.addView(lab, new LinearLayout.LayoutParams(-1, -2));
+            b.setContentDescription(NAV[i]);
+            b.setOnClickListener(v -> {
+                if (on) { if (content instanceof ScrollView) ((ScrollView) content).smoothScrollTo(0, 0); return; }
+                a.startActivity(new Intent(a, to[k]).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                a.overridePendingTransition(R.anim.tab_in, R.anim.tab_hold);
+            });
+            bar.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        lp.setMargins(dp(a, 16), 0, dp(a, 16), dp(a, 14));
+        root.addView(bar, lp);
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int see = b - t < a.getResources().getDisplayMetrics().heightPixels * 0.75f ? View.GONE : View.VISIBLE;
+            if (bar.getVisibility() != see) root.post(() -> { bar.setVisibility(see); fade.setVisibility(see); });
+        });
+        return root;
+    }
+
+    // ---------- dialogs and notices ----------
+    static android.app.AlertDialog show(android.app.AlertDialog.Builder b) {
+        android.app.AlertDialog d = b.show();
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(round(PANEL, dp(d.getContext(), 24)), dp(d.getContext(), 16)));
+        return d;
+    }
+
+    static android.app.AlertDialog.Builder dialog(Activity a, String title) {
+        TextView t = bold(a, title, 20);
+        t.setPadding(dp(a, 24), dp(a, 20), dp(a, 24), dp(a, 8));
+        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setCustomTitle(t);
+    }
+
+    static EditText field(Context c, String hint, String value) {
+        EditText e = new EditText(c);
+        e.setHint(hint);
+        e.setText(value);
+        e.setTextColor(FG);
+        e.setHintTextColor(DIM);
+        e.setTextSize(15);
+        e.setBackground(outline(c, 14));
+        int p = dp(c, 14);
+        e.setPadding(p, p, p, p);
+        return e;
+    }
+
+    /** What was just done, for a few seconds at the bottom, with a way to undo it. */
+    static void notice(Activity a, String what, String act, Runnable go) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        FrameLayout root = a.findViewById(android.R.id.content);
+        View old = root.findViewWithTag("notice");
+        if (old != null) root.removeView(old);
+        LinearLayout card = row(a);
+        card.setTag("notice");
+        card.setClickable(true);
+        GradientDrawable bg = round(0xFF232328, dp(a, 20));
+        bg.setStroke(dp(a, 1), 0x2EFFFFFF);
+        card.setBackground(bg);
+        card.setElevation(dp(a, 16));
+        card.setPadding(dp(a, 18), dp(a, 8), dp(a, 10), dp(a, 8));
+        TextView t = text(a, what, 14, FG);
+        card.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        Runnable close = () -> root.removeView(card);
+        TextView b = bold(a, act == null ? "Cerrar" : act, 14);
+        b.setTextColor(LIVE);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(a, 12), 0, dp(a, 12), 0);
+        b.setMinHeight(dp(a, 44));
+        b.setOnClickListener(v -> { close.run(); if (go != null) go.run(); });
+        card.addView(b);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        lp.setMargins(dp(a, 12), 0, dp(a, 12), dp(a, a instanceof GameActivity ? 20 : 96));
+        root.addView(card, lp);
+        card.setTranslationY(dp(a, 60));
+        card.setAlpha(0f);
+        card.animate().alpha(1f).translationY(0).setDuration(200).start();
+        card.announceForAccessibility(what);
+        card.postDelayed(close, act == null ? 3500 : 6000);
+    }
+
+    static String error(Exception e) {
+        String m = String.valueOf(e.getMessage());
+        return e instanceof java.net.UnknownHostException || e instanceof java.net.SocketTimeoutException || e instanceof java.net.ConnectException ? "Sin conexión. Revisa el internet." : m;
+    }
+}

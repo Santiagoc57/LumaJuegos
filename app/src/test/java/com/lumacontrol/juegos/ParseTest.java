@@ -1,0 +1,41 @@
+package com.lumacontrol.juegos;
+
+import static org.junit.Assert.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import java.util.List;
+
+public class ParseTest {
+    static final String ANSWER = "[{\"id\":7346,\"name\":\"The Legend of Zelda: Breath of the Wild\",\"first_release_date\":1488499200,\"cover\":{\"id\":1,\"image_id\":\"co3p2d\"},\"platforms\":[41,130],\"genres\":[{\"id\":31,\"name\":\"Adventure\"}],\"aggregated_rating\":97.4},"
+            + "{\"id\":2,\"name\":\"Zelda\",\"platforms\":[{\"id\":18,\"name\":\"NES\"}]},{\"id\":3}]";
+
+    @Test public void readsGames() throws Exception {
+        List<JSONObject> l = Igdb.parse(new JSONArray(ANSWER));
+        assertEquals(2, l.size());
+        JSONObject z = l.get(0);
+        assertEquals("2017-03-03", z.getString("date"));
+        assertEquals("co3p2d", z.getString("poster"));
+        assertEquals("Aventura", z.getJSONArray("genres").getString(0));
+        assertEquals(97, z.getInt("critic"));
+        assertTrue(Igdb.has(z, 130));
+        assertTrue("platforms as objects", Igdb.has(l.get(1), 18));
+        assertEquals("", l.get(1).getString("year"));
+    }
+
+    @Test public void picksTheRightGame() throws Exception {
+        List<JSONObject> l = Igdb.parse(new JSONArray("[{\"id\":1,\"name\":\"Mario Kart 8 Deluxe Booster\",\"platforms\":[130]},{\"id\":2,\"name\":\"Mario Kart 8\",\"platforms\":[41]},{\"id\":3,\"name\":\"Mario Kart 8 Deluxe\",\"platforms\":[130]}]"));
+        assertEquals(3, Igdb.closest(l, "MARIO KART 8: Deluxe", 130).getInt("id"));
+        assertNull(Igdb.closest(l, "Celeste", 130));
+    }
+
+    @Test public void consolesAndTimes() {
+        assertEquals("PS5", Consoles.name(167));
+        assertTrue(Consoles.classic(Consoles.id("SNES")));
+        assertEquals(3, Consoles.parse("167, 130,,18").size());
+        assertEquals("—", Igdb.hours(0));
+        assertEquals("30 min", Igdb.hours(1800));
+        assertEquals("12 h", Igdb.hours(43200));
+        assertEquals("a b", Igdb.esc("a\"b"));
+    }
+}
