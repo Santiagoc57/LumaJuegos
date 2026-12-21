@@ -77,6 +77,9 @@ public class SettingsActivity extends Activity {
     void consoles(boolean classic) {
         List<Object[]> l = new ArrayList<>();
         for (Object[] c : Consoles.ALL) if ((boolean) c[2] == classic) l.add(c);
+        // yours first, so they are seen without scrolling
+        List<Integer> have = Consoles.mine(this);
+        l.sort(Comparator.comparing(c -> !have.contains((int) c[0])));
         String[] n = new String[l.size()];
         for (int i = 0; i < n.length; i++) n[i] = (String) l.get(i)[1];
         if (classic) box.addView(Ui.text(this, "Clásicas", 13, Ui.SOFT), Ui.lp(this, -1, -2, 0, 12, 0, 8));

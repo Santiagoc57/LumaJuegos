@@ -15,7 +15,7 @@ final class Consoles {
             {64, "Master System", true}, {29, "Mega Drive", true}, {35, "Game Gear", true}, {32, "Saturn", true}, {23, "Dreamcast", true},
             {11, "Xbox", true}, {12, "Xbox 360", true}, {59, "Atari 2600", true}, {80, "Neo Geo", true}, {52, "Arcade", true}};
 
-    static final String DEFAULT = "167,130,18,19,4,24,7,8,29";
+    static final String DEFAULT = "167,130,18,19,4,24,7,8";
 
     static String name(int id) { for (Object[] c : ALL) if ((int) c[0] == id) return (String) c[1]; return ""; }
 
