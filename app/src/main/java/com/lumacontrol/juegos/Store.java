@@ -15,7 +15,7 @@ final class Store {
     static final String[] STATUS = {"Quiero jugar", "Jugando", "Terminado", "Completado", "En pausa", "Abandonado"};
     static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFF4ADE80, 0xFFFACC15, 0xFFFB923C, 0xFFA1A1AA};
     /** What a list card or a poster needs; the rest of the game is asked for again. */
-    static final String[] BASIC = {"id", "title", "year", "date", "poster", "platforms", "genres", "critic", "users"};
+    static final String[] BASIC = {"id", "title", "year", "date", "when", "poster", "platforms", "genres", "critic", "users"};
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("juegos", Context.MODE_PRIVATE); }
     static String s(Context c, String k) { return p(c).getString(k, ""); }

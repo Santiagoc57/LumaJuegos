@@ -14,7 +14,7 @@ import java.util.*;
 /** IGDB (igdb.com, by Twitch): the games database. Read only, 4 questions per second. */
 final class Igdb {
     static final String IMG = "https://images.igdb.com/igdb/image/upload/";
-    static final String CARD = "fields name,first_release_date,cover.image_id,platforms,genres.name,total_rating_count,aggregated_rating,rating; ";
+    static final String CARD = "fields name,first_release_date,cover.image_id,platforms,genres.name,total_rating_count,aggregated_rating,rating,release_dates.date,release_dates.human; ";
     /** Whole games: not DLC, seasons, mods or special editions. */
     static final String REAL = "version_parent = null & game_type = (0,4,8,9,10,11)";
 
@@ -83,13 +83,37 @@ final class Igdb {
     static JSONObject card(JSONObject g) {
         try {
             String date = g.optLong("first_release_date") == 0 ? "" : day(g.optLong("first_release_date"));
+            String when = when(g.optJSONArray("release_dates"), g.optLong("first_release_date"));
             JSONObject cv = g.optJSONObject("cover");
             JSONArray genres = new JSONArray(), gs = g.optJSONArray("genres");
             for (int i = 0; gs != null && i < gs.length(); i++) if (gs.optJSONObject(i) != null) genres.put(genre(gs.optJSONObject(i).optString("name")));
-            return new JSONObject().put("id", g.optInt("id")).put("title", g.optString("name")).put("date", date).put("year", date.isEmpty() ? "" : date.substring(0, 4))
+            return new JSONObject().put("id", g.optInt("id")).put("title", g.optString("name")).put("date", date).put("when", when).put("year", date.isEmpty() ? "" : date.substring(0, 4))
                     .put("poster", cv == null ? "" : cv.optString("image_id")).put("platforms", ids(g.optJSONArray("platforms"))).put("genres", genres)
                     .put("critic", (int) Math.round(g.optDouble("aggregated_rating", 0))).put("users", (int) Math.round(g.optDouble("rating", 0)));
         } catch (JSONException e) { return new JSONObject(); }
+    }
+
+    /** When only the month, quarter or year is known, IGDB gives its last day: here it's said as it is. Empty if the day is exact. */
+    static String when(JSONArray dates, long first) {
+        String out = "";
+        for (int i = 0; dates != null && first > 0 && i < dates.length(); i++) {
+            JSONObject d = dates.optJSONObject(i);
+            if (d == null || d.optLong("date") != first) continue;
+            out = vague(d.optString("human"));
+            if (out.isEmpty()) return "";
+        }
+        return out;
+    }
+
+    static final String[] EN = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    static final String[] QUARTER = {"ene–mar", "abr–jun", "jul–sep", "oct–dic"};
+
+    static String vague(String h) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:(Q[1-4])|([A-Z][a-z]{2})[a-z]*)?\\s*(\\d{4})").matcher(h.trim());
+        if (!m.matches()) return "";
+        if (m.group(1) != null) return QUARTER[m.group(1).charAt(1) - '1'] + " " + m.group(3);
+        if (m.group(2) != null) { int k = Arrays.asList(EN).indexOf(m.group(2)); return k < 0 ? "" : Ui.MONTHS[k] + " " + m.group(3); }
+        return "En " + m.group(3);
     }
 
     static String day(long unix) { return Instant.ofEpochSecond(unix).atZone(ZoneOffset.UTC).toLocalDate().toString(); }
@@ -124,10 +148,15 @@ final class Igdb {
         long t = today(), day = 86400;
         if (id.startsWith("g:")) return games(c, base + " & genres = (" + id.substring(2) + ") & total_rating_count > 10; sort total_rating_count desc;" + page, 72);
         switch (id) {
-            case "soon": return games(c, base + " & first_release_date > " + t + " & first_release_date < " + (t + 240 * day) + " & hypes > 2; sort first_release_date asc;" + page, 12);
+            case "soon": {
+                // with a month at least: «sometime this year» says nothing
+                List<JSONObject> l = games(c, base + " & first_release_date > " + t + " & first_release_date < " + (t + 300 * day) + " & hypes > 4; sort first_release_date asc; limit 300;", 12);
+                l.removeIf(g -> g.optString("when").startsWith("En "));
+                return offset >= l.size() ? new ArrayList<>() : new ArrayList<>(l.subList(offset, Math.min(l.size(), offset + limit)));
+            }
             case "new": return games(c, base + " & first_release_date <= " + t + " & first_release_date > " + (t - 100 * day) + " & total_rating_count > 1; sort total_rating_count desc;" + page, 12);
             case "best": return games(c, base + " & total_rating_count > 150; sort total_rating desc;" + page, 72);
-            case "gems": return games(c, base + " & total_rating_count > 12 & total_rating_count < 70 & total_rating > 82; sort total_rating desc;" + page, 72);
+            case "gems": return games(c, base + " & aggregated_rating_count > 4 & aggregated_rating > 82 & total_rating_count < 90 & rating > 74; sort aggregated_rating desc;" + page, 72);
             case "year": return games(c, base + " & first_release_date >= " + LocalDate.now().withDayOfYear(1).atStartOfDay(ZoneOffset.UTC).toEpochSecond() + " & first_release_date <= " + t + " & total_rating_count > 8; sort total_rating desc;" + page, 24);
             case "coop": return games(c, base + " & (multiplayer_modes.offlinecoop = true | game_modes = (4)) & total_rating_count > 20; sort total_rating_count desc;" + page, 72);
             case "short": {
@@ -165,7 +194,7 @@ final class Igdb {
             String mini = ".name,%1$s.first_release_date,%1$s.cover.image_id,%1$s.platforms";
             StringBuilder q = new StringBuilder(CARD.replace("; ", ",summary,storyline,themes.name,game_modes.name,player_perspectives.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,"
                     + "videos.name,videos.video_id,screenshots.image_id,artworks.image_id,collections,franchises,language_supports.language.locale,language_supports.language_support_type.name,"
-                    + "multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinemax,multiplayer_modes.splitscreen,release_dates.date,release_dates.platform,total_rating"));
+                    + "multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinemax,multiplayer_modes.splitscreen,release_dates.platform,total_rating"));
             for (String k : new String[]{"similar_games", "remakes", "remasters", "ports", "expanded_games", "parent_game", "dlcs", "expansions"}) q.append(",").append(k).append(String.format(mini, k));
             JSONArray a = ask(c, "games", q + "; where id = " + id + ";");
             if (a.length() == 0) throw new IOException("IGDB no tiene este juego");

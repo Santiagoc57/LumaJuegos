@@ -153,7 +153,9 @@ final class Ui {
         fr.addView(iv, new FrameLayout.LayoutParams(w, w * 4 / 3));
         cover(iv, g.optString("poster"), "cover_big", w);
         col.addView(fr);
-        TextView t = one(text(a, g.optString("title"), 12, FG));
+        TextView t = text(a, g.optString("title"), 12, FG);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(a, 6), 0, 0);
         col.addView(t, new LinearLayout.LayoutParams(w, -2));
         TextView y = one(text(a, g.optString("year"), 11, DIM));
@@ -231,6 +233,9 @@ final class Ui {
     static String date(String iso) {
         try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1] + " " + d.getYear(); } catch (Exception e) { return ""; }
     }
+
+    /** The day it comes out, or what is known of it. */
+    static String release(JSONObject g) { return g.optString("when").isEmpty() ? date(g.optString("date")) : g.optString("when"); }
 
     // ---------- bottom bar ----------
     static final String[] NAV = {"Inicio", "Buscar", "Registrar", "Mis juegos", "Perfil"};

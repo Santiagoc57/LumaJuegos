@@ -67,7 +67,7 @@ public class GameActivity extends Activity implements Sheet.Changed {
         TextView n = Ui.bold(this, game.optString("title"), 22);
         n.setMaxLines(4);
         t.addView(n);
-        String when = game.optString("date").compareTo(java.time.LocalDate.now().toString()) > 0 ? "Sale el " + Ui.date(game.optString("date")) : game.optString("year");
+        String when = game.optString("date").compareTo(java.time.LocalDate.now().toString()) > 0 ? (game.optString("when").isEmpty() ? "Sale el " : "Sale: ") + Ui.release(game) : game.optString("year");
         t.addView(Ui.text(this, when, 14, when.startsWith("Sale") ? Ui.LIVE : Ui.SOFT));
         t.addView(Ui.text(this, Ui.names(game.optJSONArray("platforms")), 13, Ui.DIM));
         top.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -77,6 +77,7 @@ public class GameActivity extends Activity implements Sheet.Changed {
         box.addView(me, Ui.lp(this, -1, -2, 16, 18, 16, 0));
         body = Ui.col(this);
         box.addView(body);
+        for (int i = 1; i < 3; i++) { android.graphics.drawable.GradientDrawable d = Ui.round(0xE6120E19, Ui.dp(this, 21)); d.setStroke(Ui.dp(this, 1), 0x40FFFFFF); root.getChildAt(i).setBackground(d); }  // readable over any text
         changed();
         load();
     }
@@ -142,7 +143,7 @@ public class GameActivity extends Activity implements Sheet.Changed {
         }
         if (nums.getChildCount() > 0) body.addView(nums, Ui.lp(this, -1, -2, 16, 20, 16, 0));
 
-        String sum = g.optString("summary");
+        String sum = g.optString("summary").trim().replaceAll("\\s*\\n\\s*", "\n\n");
         if (!sum.isEmpty()) {
             head("De qué va");
             TextView s = Ui.text(this, sum, 15, Ui.SOFT);
@@ -218,7 +219,7 @@ public class GameActivity extends Activity implements Sheet.Changed {
         m.put("Estudio", dev.toString());
         m.put("Editor", pub.toString());
         m.put("Género", join(game.optJSONArray("genres")));
-        m.put("Lanzamiento", Ui.date(game.optString("date")));
+        m.put("Lanzamiento", Ui.release(game));
         m.put("Español", spanish(g.optJSONArray("language_supports")));
         m.put("Jugadores", players(g));
         boolean any = false;

@@ -229,7 +229,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
     View soon(List<JSONObject> l) {
         HorizontalScrollView hs = Ui.posters(this, l);
         LinearLayout r = (LinearLayout) hs.getChildAt(0);
-        for (int i = 0; i < l.size(); i++) { TextView y = (TextView) ((LinearLayout) r.getChildAt(i)).getChildAt(2); y.setText(Ui.date(l.get(i).optString("date"))); y.setTextColor(Ui.LIVE); }
+        for (int i = 0; i < l.size(); i++) { TextView y = (TextView) ((LinearLayout) r.getChildAt(i)).getChildAt(2); y.setText(Ui.release(l.get(i))); y.setTextColor(Ui.LIVE); }
         return hs;
     }
 }

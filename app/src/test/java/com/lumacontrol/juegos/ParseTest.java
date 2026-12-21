@@ -29,6 +29,15 @@ public class ParseTest {
         assertNull(Igdb.closest(l, "Celeste", 130));
     }
 
+    @Test public void vagueDates() throws Exception {
+        assertEquals("En 2026", Igdb.vague("2026"));
+        assertEquals("ene–mar 2027", Igdb.vague("Q1 2027"));
+        assertEquals("feb 2027", Igdb.vague("Feb 2027"));
+        assertEquals("", Igdb.vague("Dec 31, 2026"));
+        assertEquals("", Igdb.vague("TBD"));
+        assertEquals("one exact date is enough", "", Igdb.when(new JSONArray("[{\"date\":5,\"human\":\"2026\"},{\"date\":5,\"human\":\"Dec 31, 2026\"}]"), 5));
+    }
+
     @Test public void streakAndHours() {
         java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 21);
         java.util.Set<String> days = new java.util.HashSet<>(java.util.Arrays.asList("2026-12-20", "2026-12-19", "2026-12-17"));
