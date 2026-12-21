@@ -40,7 +40,7 @@ public class ProfileActivity extends Activity implements Sheet.Changed {
         List<JSONObject> all = Store.all(this);
         for (JSONObject g : all) {
             String st = g.optString("status");
-            if (st.equals("Terminado") || st.equals("Completado")) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
+            if (st.equals("Terminado")) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
             if (st.equals("Jugando")) playing++;
             hours += g.optDouble("hours", 0);
             if (g.optDouble("score", 0) > 0) { scored++; sum += g.optDouble("score"); }

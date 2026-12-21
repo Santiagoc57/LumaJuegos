@@ -121,7 +121,7 @@ public class PhotoActivity extends Activity {
                     JSONObject g = Igdb.byName(getApplicationContext(), name, plat, year);
                     if (g == null) { lost.add(name); continue; }
                     // a PS4 game is played on the PS5 too
-                    if (plat > 0 && (Igdb.has(g, plat) || plat == 167 && Igdb.has(g, 48))) g.put("platform", plat);
+                    if (plat > 0 && Igdb.on(g, plat)) g.put("platform", plat);
                     else for (int c : Consoles.mine(this)) if (Igdb.has(g, c)) { g.put("platform", c); break; }
                     g.put("list", list);
                     Ui.H.post(() -> { for (JSONObject o : found) if (o.optInt("id") == g.optInt("id")) return; found.add(g); if (Store.find(this, g.optInt("id")) != null) off.add(g.optInt("id")); });

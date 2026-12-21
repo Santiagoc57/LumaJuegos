@@ -132,10 +132,10 @@ final class Sheet {
         bottom(a, d, box);
     }
 
-    static final int[] ICON = {R.drawable.ic_clock, R.drawable.ic_pad, R.drawable.ic_check, R.drawable.ic_star, R.drawable.ic_pause, R.drawable.ic_close};
-    static final String[] SHORT = {"Quiero", "Jugando", "Terminado", "Al 100 %", "En pausa", "Dejado"};
+    static final int[] ICON = {R.drawable.ic_clock, R.drawable.ic_pad, R.drawable.ic_check, R.drawable.ic_pause, R.drawable.ic_close};
+    static final String[] SHORT = {"Quiero", "Jugando", "Terminado", "En pausa", "Dejado"};
 
-    /** The six states with their icon; the one it has is lit. Tapping saves at once and can be undone. */
+    /** The states with their icon; the one it has is lit. Tapping saves at once and can be undone. */
     static LinearLayout states(Activity a, JSONObject g, Runnable after) {
         LinearLayout r = new LinearLayout(a);
         JSONObject me = Store.find(a, g.optInt("id"));

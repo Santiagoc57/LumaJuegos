@@ -216,8 +216,15 @@ final class Igdb {
     /** The game a photo names: the one whose title is closest, preferring the console seen. */
     static JSONObject byName(Context c, String title, int platform, String year) throws IOException {
         List<JSONObject> l = search(c, title, null);
+        JSONObject g = closest(l, title, platform, year);
+        if (g != null && norm(g.optString("title")).equals(norm(title)) && (platform == 0 || on(g, platform))) return g;
+        // collections and per-console editions are left out of the normal search
+        l.addAll(games(c, CARD + "search \"" + esc(title) + "\"; where game_type = (0,3,4,8,9,10,11); limit 60;", 24));
         return closest(l, title, platform, year);
     }
+
+    /** What came out for PS4 is played on a PS5. */
+    static boolean on(JSONObject g, int platform) { return has(g, platform) || platform == 167 && has(g, 48); }
 
     static JSONObject closest(List<JSONObject> l, String title, int platform, String year) {
         String t = norm(title);
@@ -228,7 +235,7 @@ final class Igdb {
             String n = norm(g.optString("title"));
             int pts = n.equals(t) ? 100 : n.startsWith(t) || t.startsWith(n) ? 60 : n.contains(t) || t.contains(n) ? 40 : 0;
             if (pts == 0) continue;
-            pts += (has(g, platform) ? 30 : 0) + (!year.isEmpty() && year.equals(g.optString("year")) ? 35 : 0) - Math.min(i, 15);
+            pts += (on(g, platform) ? 30 : 0) + (!year.isEmpty() && year.equals(g.optString("year")) ? 35 : 0) - Math.min(i, 15);
             if (pts > top) { top = pts; best = g; }
         }
         return best;

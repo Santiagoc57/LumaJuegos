@@ -142,7 +142,6 @@ public class GameActivity extends Activity implements Sheet.Changed {
             long whole = tm.optLong("completely");
             if (whole > 0 && main > whole * 1.2) main = tm.optLong("hastily") > 0 && tm.optLong("hastily") <= whole ? tm.optLong("hastily") : 0;
             if (main > 0) stat(nums, Igdb.hours(main), "Terminarlo", Ui.FG);
-            if (tm.optLong("completely") > 0) stat(nums, Igdb.hours(tm.optLong("completely")), "Al 100 %", Ui.FG);
         }
         if (nums.getChildCount() > 0) body.addView(nums, Ui.lp(this, -1, -2, 16, 20, 16, 0));
 

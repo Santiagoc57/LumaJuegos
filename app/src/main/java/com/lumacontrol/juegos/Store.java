@@ -12,8 +12,8 @@ import java.util.*;
 
 /** Your library, diary and lists as JSON files on the phone; keys and settings in preferences. There is no server behind. */
 final class Store {
-    static final String[] STATUS = {"Quiero jugar", "Jugando", "Terminado", "Completado", "En pausa", "Abandonado"};
-    static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFF4ADE80, 0xFFFACC15, 0xFFFB923C, 0xFFA1A1AA};
+    static final String[] STATUS = {"Quiero jugar", "Jugando", "Terminado", "En pausa", "Abandonado"};
+    static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFF4ADE80, 0xFFFB923C, 0xFFA1A1AA};
     /** What a list card or a poster needs; the rest of the game is asked for again. */
     static final String[] BASIC = {"id", "title", "year", "date", "when", "poster", "platforms", "genres", "critic", "users"};
 
@@ -68,7 +68,7 @@ final class Store {
             o.put("updated", java.time.LocalDateTime.now().toString());
             if (!st.equals(was)) {
                 if (st.equals("Jugando") && o.optString("started").isEmpty()) o.put("started", now);
-                if ((st.equals("Terminado") || st.equals("Completado")) && o.optString("finished").isEmpty()) o.put("finished", now);
+                if (st.equals("Terminado") && o.optString("finished").isEmpty()) o.put("finished", now);
             }
         } catch (JSONException ignored) { }
         lib(c).put(id, o);
