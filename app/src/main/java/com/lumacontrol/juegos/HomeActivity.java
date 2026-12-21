@@ -117,7 +117,7 @@ public class HomeActivity extends Activity implements Sheet.Changed {
             n.setGravity(Gravity.CENTER);
             b.addView(n);
             ImageView iv = Ui.pic(this, 19);
-            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? 0xFF120E19 : 0xFF2A2139, Ui.dp(this, 19));
+            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? 0xFF1C1626 : 0xFF2A2139, Ui.dp(this, 19));
             if (d.equals(now)) bg.setStroke(Ui.dp(this, 2), Ui.LIVE);
             iv.setBackground(bg);
             if (s != null) Ui.cover(iv, s.optString("poster"), "cover_big", Ui.dp(this, 118));
