@@ -98,4 +98,19 @@ public class ParseTest {
         assertEquals("12 h", Igdb.hours(43200));
         assertEquals("a b", Igdb.esc("a\"b"));
     }
+
+    @Test public void invitations() {
+        String id = "abcdefghij0123456789abcdefghij", sec = "zyxwvutsrq9876543210zyxwvutsrq";
+        String[] k = Invite.read("Te invito 🎮\n\n" + Invite.code(id, sec) + "\n");
+        assertArrayEquals(new String[]{id, sec}, k);
+        assertNull(Invite.read("hola"));
+        assertNull(Invite.read(null));
+        assertNull(Invite.read(Invite.TAG + "xx"));
+    }
+
+    @Test public void answersOfTheAi() {
+        assertEquals("{\"a\":1}", Ai.only("```json\n{\"a\":1}\n```"));
+        assertTrue(Ai.badKey("HTTP 400: API key not valid"));
+        assertFalse(Ai.badKey("HTTP 400: unknown field"));
+    }
 }

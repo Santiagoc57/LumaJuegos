@@ -7,18 +7,55 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 
-/** OpenAI, with your own key: reads photos of your games and puts summaries in Spanish. */
+/** An AI with your own key (OpenAI, or Google's for free): reads photos of your games and puts summaries in Spanish. */
 final class Ai {
     static final String MODEL = "gpt-6-luna";
 
-    static boolean ready(Context c) { return !Store.s(c, "openai").isEmpty(); }
+    static final String API = "https://api.openai.com/v1/", GAPI = "https://generativelanguage.googleapis.com/v1beta/openai/";
+    /** The free ones, best first: when one is busy or gone, the next. */
+    static final String[] FREE = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"};
+
+    static boolean pro(Context c) { return !Store.s(c, "openai").isEmpty(); }
+
+    static boolean ready(Context c) { return pro(c) || !Store.s(c, "gemini").isEmpty(); }
+
+    /** Who gets what you send. */
+    static String name(Context c) { return pro(c) ? "OpenAI" : "Google"; }
+
+    /** Null when that service takes the key; otherwise, what to tell. */
+    static String check(String which, String key) {
+        try { Net.get((which.equals("gemini") ? GAPI : API) + "models", "Authorization", "Bearer " + key); return null; }
+        catch (Exception e) { return badKey(e.getMessage()) ? "No aceptan esa clave. Si la acabas de crear, espera un minuto." : "No se pudo comprobar. Revisa tu internet."; }
+    }
+
+    /** Google says 400 for a wrong key; the others, 401. */
+    static boolean badKey(String error) { return error != null && (error.startsWith("HTTP 401") || error.startsWith("HTTP 403") || error.startsWith("HTTP 400") && error.toLowerCase().contains("api key")); }
+
+    /** The JSON inside an answer, without the words some models put around it. */
+    static String only(String s) { int a = s.indexOf('{'), b = s.lastIndexOf('}'); return a < 0 || b < a ? s : s.substring(a, b + 1); }
 
     private static String chat(Context c, Object content, boolean json) throws Exception {
-        JSONObject body = new JSONObject().put("model", MODEL).put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)));
+        JSONObject body = new JSONObject().put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content)));
         if (json) body.put("response_format", new JSONObject().put("type", "json_object"));
         else body.put("reasoning_effort", "low");
-        JSONObject r = new JSONObject(Net.post("https://api.openai.com/v1/chat/completions", body.toString(), "Authorization", "Bearer " + Store.s(c, "openai")));
-        return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
+        if (pro(c)) return answer(API, body.put("model", MODEL), Store.s(c, "openai"), json);
+        String last = "";
+        for (String m : FREE) for (int i = 0; i < 2; i++) try {
+            return answer(GAPI, body.put("model", m), Store.s(c, "gemini"), json);
+        } catch (java.io.IOException e) {
+            last = String.valueOf(e.getMessage());
+            if (badKey(last)) throw new Exception("Google no acepta la clave. Revísala en Ajustes");
+            // some model may not know one of the extras: once more without them
+            if (i == 0 && last.startsWith("HTTP 400")) { body.remove("response_format"); body.remove("reasoning_effort"); continue; }
+            if (!last.matches("(?s)HTTP (400|404|429|5).*")) throw e;
+            break;
+        }
+        throw new Exception(last.startsWith("HTTP 429") ? "La IA gratis llegó a su límite por ahora. Prueba más tarde" : "La IA de Google no respondió. Prueba en un rato");
+    }
+
+    private static String answer(String api, JSONObject body, String key, boolean json) throws Exception {
+        String t = new JSONObject(Net.post(api + "chat/completions", body.toString(), "Authorization", "Bearer " + key)).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
+        return json ? only(t) : t;
     }
 
     /** Kept for good: a summary is translated once. */

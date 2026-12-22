@@ -15,7 +15,8 @@ import java.util.*;
 /** Your consoles, your keys (they never leave the phone) and the backup. */
 public class SettingsActivity extends Activity {
     LinearLayout box;
-    EditText id, secret, openai;
+    EditText id, secret, openai, gemini;
+    final java.util.Map<String, TextView> state = new HashMap<>();
     TextView said;
 
     @Override protected void onCreate(Bundle b) {
@@ -47,10 +48,12 @@ public class SettingsActivity extends Activity {
         box.addView(r, Ui.lp(this, -1, -2, 0, 12, 0, 0));
         said = Ui.text(this, "", 14, Ui.SOFT);
         box.addView(said, Ui.lp(this, -1, -2, 0, 10, 0, 0));
+        if (Igdb.ready(this)) test(true);
 
-        head("OpenAI (opcional)");
-        note("Reconoce tus juegos en fotos y pone los resúmenes en español. Las fotos y los resúmenes se envían a OpenAI.");
-        openai = key("Clave de OpenAI", "openai");
+        head("IA (opcional)");
+        note("Reconoce tus juegos en fotos y pone los resúmenes en español. Las fotos y los resúmenes se envían a la que conectes; si están las dos, se usa OpenAI.");
+        gemini = ai("Gratis · Google Gemini", "Clave de Gemini", "gemini", "https://aistudio.google.com/apikey");
+        openai = ai("Pro · OpenAI", "Clave de OpenAI", "openai", "https://platform.openai.com/api-keys");
 
         head("Copia de seguridad");
         note("Tus juegos, diario y listas viven en este teléfono. Guarda una copia de vez en cuando. No incluye las claves.");
@@ -105,21 +108,49 @@ public class SettingsActivity extends Activity {
         return e;
     }
 
+    /** One AI: its key, whether it works and where to get it. */
+    EditText ai(String name, String hint, String k, String url) {
+        box.addView(Ui.text(this, name, 14, Ui.SOFT), Ui.lp(this, -1, -2, 0, 8, 0, 8));
+        EditText e = key(hint, k);
+        LinearLayout r = new LinearLayout(this);
+        r.addView(Ui.button(this, "Comprobar", false, v -> { save(); check(k); }), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1);
+        l.leftMargin = Ui.dp(this, 10);
+        r.addView(Ui.button(this, "Sacar la clave", false, v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))), l);
+        box.addView(r);
+        TextView t = Ui.text(this, "", 14, Ui.SOFT);
+        box.addView(t, Ui.lp(this, -1, -2, 0, 8, 0, 8));
+        state.put(k, t);
+        if (!Store.s(this, k).isEmpty()) check(k);
+        return e;
+    }
+
+    /** ✓ or ✕, asking that service. */
+    void check(String k) {
+        TextView t = state.get(k);
+        String v = Store.s(this, k);
+        t.setTextColor(Ui.SOFT);
+        t.setText(v.isEmpty() ? "Pega la clave primero" : "Comprobando…");
+        if (!v.isEmpty()) Ui.WORK.submit(() -> { String e = Ai.check(k, v); Ui.H.post(() -> { if (!isDestroyed()) { t.setText(e == null ? "✓ Conectada" : "✕ " + e); t.setTextColor(e == null ? 0xFF4ADE80 : 0xFFF87171); } }); });
+    }
+
     void save() {
         String i = id.getText().toString().trim(), s = secret.getText().toString().trim();
         if (!i.equals(Store.s(this, "igdb_id")) || !s.equals(Store.s(this, "igdb_secret"))) { Store.put(this, "igdb_id", i); Store.put(this, "igdb_secret", s); Store.put(this, "igdb_token", ""); }
         Store.put(this, "openai", openai.getText().toString().trim());
+        Store.put(this, "gemini", gemini.getText().toString().trim());
     }
 
-    void test() {
-        save();
+    void test() { save(); test(false); }
+
+    void test(boolean quiet) {
         said.setText("Probando…");
         Ui.WORK.submit(() -> {
             String m;
-            try { Igdb.token(getApplicationContext(), true); m = Igdb.ask(getApplicationContext(), "games", "fields name; limit 1;").length() > 0 ? "Funciona. Ya puedes volver al inicio." : "IGDB no devolvió juegos."; }
-            catch (Exception e) { m = Ui.error(e); }
+            try { if (!quiet) Igdb.token(getApplicationContext(), true); m = Igdb.ask(getApplicationContext(), "games", "fields name; limit 1;").length() > 0 ? "✓ Conectada" : "✕ IGDB no devolvió juegos."; }
+            catch (Exception e) { m = "✕ " + Ui.error(e); }
             String t = m;
-            Ui.H.post(() -> { if (!isDestroyed()) { said.setText(t); said.setTextColor(t.startsWith("Funciona") ? Ui.LIVE : 0xFFF87171); } });
+            Ui.H.post(() -> { if (!isDestroyed()) { said.setText(t); said.setTextColor(t.startsWith("✓") ? 0xFF4ADE80 : 0xFFF87171); } });
         });
     }
 

@@ -33,10 +33,10 @@ public class PhotoActivity extends Activity {
         sv.addView(box);
         setContentView(sv);
         box.addView(Ui.backBar(this, "Agregar varios juegos"));
-        status = Ui.text(this, "Elige fotos de tu repisa, de las cajas o de la biblioteca de la consola. Que se lean los títulos. Las fotos se envían a OpenAI con tu clave para reconocerlos.", 15, Ui.SOFT);
+        status = Ui.text(this, "Elige fotos de tu repisa, de las cajas o de la biblioteca de la consola. Que se lean los títulos. Las fotos se envían a " + (Ai.ready(this) ? Ai.name(this) : "la IA que conectes") + " con tu clave para reconocerlos.", 15, Ui.SOFT);
         box.addView(status, Ui.lp(this, -1, -2, 0, 18, 0, 14));
         boolean ok = Ai.ready(this) && Igdb.ready(this);
-        if (!ok) status.setText("Para reconocer las fotos necesito tu clave de " + (Igdb.ready(this) ? "OpenAI" : Ai.ready(this) ? "IGDB" : "IGDB y la de OpenAI") + ". Ponla en Ajustes.");
+        if (!ok) status.setText(Igdb.ready(this) ? "Para reconocer las fotos necesito una IA. Hay una gratis: conéctala en Ajustes." : "Para agregar juegos necesito tu acceso a IGDB" + (Ai.ready(this) ? "" : " y una IA (hay una gratis)") + ". Ponlo en Ajustes.");
         pick = Ui.button(this, ok ? "Elegir fotos" : "Abrir Ajustes", true, v -> { if (ok) choose(); else { startActivity(new Intent(this, SettingsActivity.class)); finish(); } });
         box.addView(pick);
         box.addView(Ui.mono(this, "O escribe una lista"), Ui.lp(this, -1, -2, 0, 26, 0, 8));

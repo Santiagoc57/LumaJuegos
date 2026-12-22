@@ -20,6 +20,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Welcome.fresh(this)) { startActivity(new Intent(this, WelcomeActivity.class)); finish(); return; }
         ScrollView sv = new ScrollView(this);
         box = Ui.col(this);
         sv.addView(box);
@@ -62,7 +63,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         box.addView(mine);
         mine();
         if (!Igdb.ready(this)) {
-            card(box, "Conecta la base de juegos", "Pon tu clave gratis de IGDB en Ajustes para ver fichas, carátulas y lanzamientos.", "Abrir Ajustes", v -> startActivity(new Intent(this, SettingsActivity.class)));
+            card(box, "Conecta la base de juegos", "Con una invitación o con tu acceso gratis de IGDB verás fichas, carátulas y lanzamientos.", "Conectar", v -> startActivity(new Intent(this, WelcomeActivity.class).putExtra("page", 2)));
             return;
         }
         for (String[] r : ROWS) row(r[0], r[1]);

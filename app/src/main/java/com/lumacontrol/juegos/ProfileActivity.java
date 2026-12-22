@@ -89,6 +89,7 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
             box.getChildAt(box.getChildCount() - 1).setOnClickListener(v -> wm.requestPinAppWidget(me, null, null));
         }
         option(R.drawable.ic_settings, "Ajustes", "Consolas, claves y copia de seguridad", new Intent(this, SettingsActivity.class), 8);
+        option(R.drawable.ic_heart, "Ayuda e invitar", "Cómo se usa, tus datos y pasarle la app a alguien", new Intent(this, HelpActivity.class), 8);
     }
 
     void tile(LinearLayout to, String v, String n) {
