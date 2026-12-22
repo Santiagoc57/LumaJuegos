@@ -39,6 +39,9 @@ public class WelcomeActivity extends Welcome {
 
     @Override int first() { return getIntent().getIntExtra("page", HELLO); }
 
+    /** Without the base there are no covers to choose from. */
+    @Override void show(int to) { super.show(to == SEEN && !Igdb.ready(this) ? step > SEEN ? BASE : AI : to); }
+
     View hello() {
         next("Empezar", true, () -> show(CONSOLES));
         return cover("Luma Juegos", new String[][]{{"🎮", "Tu biblioteca, de la NES a la PS5"}, {"🗓️", "Lo que sale, con aviso el día del estreno"}, {"⏱️", "Tus horas y tu año, para compartir"}}, "Toma unos dos minutos. Funciona sin cuenta.");
