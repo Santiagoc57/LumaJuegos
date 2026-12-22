@@ -275,7 +275,7 @@ final class Store {
         JSONArray a = new JSONArray();
         for (JSONObject o : all(c)) a.put(o);
         return new JSONObject().put("app", "Luma Juegos").put("version", 1).put("date", LocalDate.now().toString())
-                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("sessions", sessions(c)).put("covers", covers(c)).put("consoles", s(c, "consoles", Consoles.DEFAULT));
+                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("sessions", sessions(c)).put("covers", covers(c)).put("routines", s(c, "routines", "[]")).put("consoles", s(c, "consoles", Consoles.DEFAULT));
     }
 
     /** Adds the copy to what you have; for the same game, the copy wins. */
@@ -302,6 +302,7 @@ final class Store {
         }
         JSONObject cv = b.optJSONObject("covers");
         if (cv != null) for (Iterator<String> it = cv.keys(); it.hasNext(); ) { String k = it.next(); cover(c, Integer.parseInt(k), cv.optString(k)); }
+        if (Routine.all(c).isEmpty() && !b.optString("routines").isEmpty()) put(c, "routines", b.optString("routines"));
         if (!b.optString("consoles").isEmpty()) put(c, "consoles", b.optString("consoles"));
         return a.length();
     }

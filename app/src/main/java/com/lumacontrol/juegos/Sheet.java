@@ -174,6 +174,7 @@ final class Sheet {
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         w.setDimAmount(0.6f);
         w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        d.setCanceledOnTouchOutside(true);
         d.show();
     }
 

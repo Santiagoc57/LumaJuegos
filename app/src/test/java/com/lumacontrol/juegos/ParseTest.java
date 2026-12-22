@@ -45,6 +45,13 @@ public class ParseTest {
         assertEquals(0.5, Rate.at(-3, 100), 0.001);
         assertEquals("21 dic", GameActivity.shortDate("2026-12-21", 2026));
         assertEquals("mar 2024", GameActivity.shortDate("2024-03-05", 2026));
+        java.time.LocalDateTime mon = java.time.LocalDateTime.of(2026, 12, 21, 20, 0);
+        assertEquals("the hour passed: tomorrow", "2026-12-22T20:00", Routine.next("1234567", java.time.LocalTime.of(20, 0), mon).toString());
+        assertEquals("2026-12-21T21:30", Routine.next("1", java.time.LocalTime.of(21, 30), mon).toString());
+        assertEquals("only Mondays: in a week", "2026-12-28T19:00", Routine.next("1", java.time.LocalTime.of(19, 0), mon).toString());
+        assertNull(Routine.next("", java.time.LocalTime.of(19, 0), mon));
+        assertEquals("Lunes, miércoles y sábado", Routine.days("136"));
+        assertEquals("Fines de semana", Routine.days("67"));
         assertEquals("Japón", Igdb.region("Japan"));
         assertEquals("Completado", Store.today(new JSONObject("{\"status\":\"Terminado\"}")).optString("status"));
         assertEquals("Jugando", Store.today(new JSONObject("{\"status\":\"En pausa\"}")).optString("status"));

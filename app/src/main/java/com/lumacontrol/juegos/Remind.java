@@ -14,7 +14,7 @@ import java.util.*;
 
 /** Notices with a day and an hour: releases of what you want to play, the ones you ask for and a game left running. Kept in pref «alarms». */
 final class Remind {
-    static final String RELEASE = "estrenos", MINE = "recordatorios", TIMER = "partidas";
+    static final String RELEASE = "estrenos", MINE = "recordatorios", TIMER = "partidas", PLAY = "jugar";
     static final int LONG = 3;
 
     static LocalTime time(Context c) { try { return LocalTime.parse(Store.s(c, "remind_time", "18:00")); } catch (Exception e) { return LocalTime.of(18, 0); } }
@@ -63,6 +63,12 @@ final class Remind {
             LocalDateTime t = LocalDate.parse(g.optString("date")).atTime(time(c));
             if (t.isAfter(LocalDateTime.now())) try { l.add(make(RELEASE, g, "Sale hoy", t)); } catch (JSONException ignored) { }
         }
+        // your hours to play: the next time of each one; the ones put off stay
+        l.removeIf(x -> x.optString("kind").equals(PLAY) && !x.optBoolean("later") && x.optLong("at") > System.currentTimeMillis());
+        if (on(c, PLAY)) for (JSONObject r : Routine.all(c)) try {
+            LocalDateTime t = Routine.next(r.optString("days"), LocalTime.parse(r.optString("time")), LocalDateTime.now().plusSeconds(30));
+            if (t != null) l.add(new JSONObject().put("tag", PLAY + r.optInt("n")).put("kind", PLAY).put("game", r.has("game") ? r.getJSONObject("game") : new JSONObject()).put("text", "").put("at", ms(t)));
+        } catch (Exception ignored) { }
         l.sort((x, y) -> Long.compare(x.optLong("at"), y.optLong("at")));
         if (!new JSONArray(l).toString().equals(before)) save(c, l);
     }
@@ -114,13 +120,38 @@ final class Remind {
             for (JSONObject x : all(c)) (x.optLong("at") <= soon ? due : keep).add(x);
             if (due.isEmpty()) arm(c); else save(c, keep);
         }
+        sync(c);
         for (JSONObject x : due) {
             JSONObject g = x.optJSONObject("game"), me = Store.find(c, g.optInt("id"));
             if (!on(c, x.optString("kind"))) continue;
+            // the phone was off at that hour, or you're already playing
+            if (x.optString("kind").equals(PLAY)) { if (System.currentTimeMillis() - x.optLong("at") < 2 * 3600_000L && !Routine.busy(c)) play(c, g); continue; }
             // it was put off, or you no longer want it
             if (x.optString("kind").equals(RELEASE) && (me == null || !me.optString("date").equals(at(x).toLocalDate().toString()))) continue;
             post(c, x);
         }
+    }
+
+    /** «Es hora de jugar», with what you're on, and buttons to start or put it off. */
+    static void play(Context c, JSONObject fixed) {
+        JSONObject g = fixed.optInt("id") > 0 ? fixed : Routine.pick(c), me = g == null ? null : Store.find(c, g.optInt("id"));
+        double h = me == null ? 0 : me.optDouble("hours", 0);
+        String text = g == null ? "Elige uno de tus juegos y dale a Empezar" : (me != null && me.optString("status").equals(Store.STATUS[1]) ? "¿Seguimos con " : "¿Le damos a ") + g.optString("title") + "?" + (h > 0 ? " Llevas " + Ui.num(h) + " h" : "");
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(PLAY, "Mi hora de jugar", NotificationManager.IMPORTANCE_DEFAULT));
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent open = g == null ? new Intent(c, HomeActivity.class) : new Intent(c, GameActivity.class).putExtra("game", g.toString());
+        Notification.Builder b = new Notification.Builder(c, PLAY).setSmallIcon(R.drawable.ic_pad).setColor(Ui.DEEP).setContentTitle("Es hora de jugar").setContentText(text).setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 71, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl));
+        if (me != null) b.addAction(new Notification.Action.Builder(null, "Empezar", PendingIntent.getActivity(c, 72, new Intent(c, HomeActivity.class).putExtra("start", g.optInt("id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), fl)).build());
+        b.addAction(new Notification.Action.Builder(null, "En una hora", PendingIntent.getBroadcast(c, 73, new Intent(c, RemindReceiver.class).putExtra("later", g == null ? "{}" : Store.basic(g).toString()), fl)).build());
+        if (g != null) try { byte[] raw = Net.req("GET", Igdb.IMG + "t_cover_big/" + Store.poster(c, g) + ".jpg", null); b.setLargeIcon(android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length)); } catch (Exception ignored) { }
+        nm.notify(PLAY, 0, b.build());
+    }
+
+    static synchronized void later(Context c, String game) {
+        c.getSystemService(NotificationManager.class).cancel(PLAY, 0);
+        try { List<JSONObject> l = all(c); l.removeIf(x -> x.optBoolean("later")); l.add(new JSONObject().put("tag", "later").put("kind", PLAY).put("later", true).put("game", new JSONObject(game)).put("text", "").put("at", System.currentTimeMillis() + 3600_000L)); save(c, l); } catch (JSONException ignored) { }
     }
 
     static void post(Context c, JSONObject x) {
@@ -154,6 +185,7 @@ final class Remind {
         else { n.add("Hoy, en una hora"); go.add(() -> mine(a, g, LocalDateTime.now().plusHours(1))); }
         LocalDate we = weekend(today);
         n.add("El sábado · " + we.getDayOfMonth() + " " + Ui.MONTHS[we.getMonthValue() - 1]); go.add(() -> mine(a, g, we.atTime(t)));
+        n.add("Todos los días, a una hora…"); go.add(() -> Routine.edit(a, null, g));
         n.add("Elegir fecha y hora…"); go.add(() -> {
             DatePickerDialog p = new DatePickerDialog(a, (v, y, m, d) -> new TimePickerDialog(a, (w, h, min) -> {
                 LocalDateTime when = LocalDate.of(y, m + 1, d).atTime(h, min);
@@ -162,7 +194,7 @@ final class Remind {
             p.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
             p.show();
         });
-        if (any(a, id)) { n.add("Quitar los avisos"); go.add(() -> { remove(a, MINE, id); mute(a, id, true); remove(a, RELEASE, id); Sheet.done(a); Ui.notice(a, "Avisos quitados", null, null); }); }
+        if (any(a, id)) { n.add("Quitar los avisos"); go.add(() -> { remove(a, MINE, id); mute(a, id, true); remove(a, RELEASE, id); List<JSONObject> rs = Routine.all(a); if (rs.removeIf(x -> x.optJSONObject("game") != null && x.optJSONObject("game").optInt("id") == id)) Routine.save(a, rs); Sheet.done(a); Ui.notice(a, "Avisos quitados", null, null); }); }
         Ui.show(Ui.dialog(a, "¿Cuándo te aviso?").setItems(n.toArray(new String[0]), (d, i) -> go.get(i).run()));
     }
 

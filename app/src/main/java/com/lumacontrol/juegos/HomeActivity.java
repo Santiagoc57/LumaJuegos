@@ -26,8 +26,29 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         setContentView(Ui.withNav(this, sv, 0));
     }
 
+    void begin(JSONObject x) {
+        Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply();
+        if (Remind.on(this, Remind.TIMER)) Remind.put(this, Remind.TIMER, x, "Llevas " + Remind.LONG + " horas. ¿Sigues jugando?", java.time.LocalDateTime.now().plusHours(Remind.LONG));
+        if (mine != null) mine();
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
+
+    /** «Empezar» in the notice: the stopwatch starts, unless one is already running. */
+    void started() {
+        int id = getIntent().getIntExtra("start", 0);
+        if (id == 0) return;
+        getIntent().removeExtra("start");
+        getSystemService(android.app.NotificationManager.class).cancel(Remind.PLAY, 0);
+        JSONObject g = Store.find(this, id);
+        if (g == null || Store.p(this).getLong("timer", 0) > 0) return;
+        begin(g);
+        Ui.notice(this, "Jugando " + g.optString("title"), null, null);
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        box.post(this::started);
         String now = Store.s(this, "consoles") + Igdb.ready(this) + Store.s(this, "igdb_id") + java.time.LocalDate.now();
         if (!now.equals(built)) { built = now; build(); }
         else if (seen != Store.changes) changed();
@@ -131,7 +152,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));
         long from = Store.p(this).getLong("timer", 0);
         JSONObject g = from == 0 ? null : Store.find(this, Store.p(this).getInt("timer_id", 0));
-        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", x -> { Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply(); if (Remind.on(this, Remind.TIMER)) Remind.put(this, Remind.TIMER, x, "Llevas " + Remind.LONG + " horas. ¿Sigues jugando?", java.time.LocalDateTime.now().plusHours(Remind.LONG)); mine(); })));
+        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", this::begin)));
         else {
             Chronometer k = new Chronometer(this);
             k.setTypeface(Ui.strong);

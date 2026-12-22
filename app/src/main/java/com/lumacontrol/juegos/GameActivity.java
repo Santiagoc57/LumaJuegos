@@ -328,8 +328,8 @@ public class GameActivity extends Screen implements Sheet.Changed {
 
     void scores() {
         nums.removeAllViews();
-        if (game.optInt("critic") > 0) score("" + game.optInt("critic"), "Crítica IGDB");
-        if (game.optInt("users") > 0) score("" + game.optInt("users"), "Usuarios IGDB");
+        if (game.optInt("critic") > 0) score("" + game.optInt("critic"), "IGDB").setContentDescription("Críticos de IGDB: " + game.optInt("critic") + " de 100");
+        if (game.optInt("users") > 0) score("" + game.optInt("users"), "Usuarios").setContentDescription("Usuarios de IGDB: " + game.optInt("users") + " de 100");
         if (steam != null && steam.optInt("total") > 0) score(steam.optInt("percent") + "%", "Steam");
         JSONObject o = Store.find(this, game.optInt("id"));
         double my = o == null ? 0 : o.optDouble("score", 0);

@@ -9,6 +9,6 @@ public class RemindReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context ctx, Intent i) {
         PendingResult r = goAsync();
         Context c = ctx.getApplicationContext();
-        new Thread(() -> { try { Remind.fire(c); } catch (Exception ignored) { } finally { r.finish(); } }).start();
+        new Thread(() -> { try { if (i.hasExtra("later")) Remind.later(c, i.getStringExtra("later")); else Remind.fire(c); } catch (Exception ignored) { } finally { r.finish(); } }).start();
     }
 }

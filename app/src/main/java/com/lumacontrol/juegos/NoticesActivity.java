@@ -38,8 +38,26 @@ public class NoticesActivity extends Screen implements Sheet.Changed {
                 else { Store.p(this).edit().putBoolean("asked", true).apply(); Remind.permission(this); }
             }));
         }
-        box.addView(Ui.mono(this, "Próximos"), Ui.lp(this, -1, -2, 0, 24, 0, 4));
+        box.addView(Ui.mono(this, "Mi hora de jugar"), Ui.lp(this, -1, -2, 0, 24, 0, 4));
+        List<JSONObject> mine = Routine.all(this);
+        if (mine.isEmpty()) box.addView(Ui.text(this, "Te recuerdo jugar los días y a las horas que quieras. Puedes poner varias.", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 6, 0, 0));
+        for (JSONObject x : mine) {
+            LinearLayout r = Ui.row(this);
+            r.setMinimumHeight(Ui.dp(this, 64));
+            LinearLayout t = Ui.col(this);
+            TextView h = Ui.bold(this, Remind.hour(LocalTime.parse(x.optString("time"))), 20);
+            h.setTextColor(Remind.on(this, Remind.PLAY) ? Ui.LIVE : Ui.DIM);
+            t.addView(h);
+            t.addView(Ui.text(this, Routine.days(x.optString("days")) + " · " + (x.optJSONObject("game") == null ? "Lo que esté jugando" : x.optJSONObject("game").optString("title")), 13, Ui.SOFT));
+            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(Ui.icon(this, R.drawable.ic_close, "Quitar esta hora", Ui.SOFT, v -> { Routine.remove(this, x.optInt("n")); changed(); }));
+            r.setOnClickListener(v -> Routine.edit(this, x, null));
+            box.addView(r);
+        }
+        box.addView(Ui.button(this, mine.isEmpty() ? "Poner una hora" : "Agregar otra hora", false, v -> Routine.edit(this, null, null)), Ui.lp(this, -1, -2, 0, 12, 0, 0));
+        box.addView(Ui.mono(this, "Próximos"), Ui.lp(this, -1, -2, 0, 26, 0, 4));
         List<JSONObject> l = Remind.all(this);
+        l.removeIf(x -> x.optString("kind").equals(Remind.PLAY));
         if (l.isEmpty()) box.addView(Ui.text(this, "No hay ninguno. En un juego, toca + y luego «Avisarme».", 15, Ui.SOFT), Ui.lp(this, -1, -2, 0, 6, 0, 0));
         for (JSONObject x : l) {
             JSONObject g = x.optJSONObject("game");
@@ -59,6 +77,7 @@ public class NoticesActivity extends Screen implements Sheet.Changed {
             box.addView(r);
         }
         box.addView(Ui.mono(this, "Qué quieres saber"), Ui.lp(this, -1, -2, 0, 26, 0, 4));
+        kind(Remind.PLAY, "Mi hora de jugar", "Si ya estás jugando, no te interrumpe");
         kind(Remind.RELEASE, "Estrenos", "El día que sale un juego de Quiero jugar");
         kind(Remind.MINE, "Recordatorios", "Los que pides en cada juego");
         kind(Remind.TIMER, "Partida en curso", "Si el cronómetro lleva " + Remind.LONG + " horas encendido");
