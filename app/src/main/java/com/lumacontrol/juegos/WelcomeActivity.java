@@ -349,12 +349,14 @@ public class WelcomeActivity extends Welcome {
 
         static void sprite(Canvas c, Paint p, int i, float x, float y, float u, int alpha) {
             String[] a = ART[i];
+            // whole pixels, so no seams show between them
+            x = Math.round(x); y = Math.round(y); u = Math.max(1, Math.round(u));
             for (int r = 0; r < a.length; r++) for (int k = 0; k < a[r].length(); k++) {
                 char ch = a[r].charAt(k);
                 if (ch == '.') continue;
                 p.setColor(ch == 'O' ? 0xFFFFFFFF : INK[i]);
                 p.setAlpha(alpha);
-                c.drawRect(x + k * u, y + r * u, x + (k + 1) * u + 0.6f, y + (r + 1) * u + 0.6f, p);
+                c.drawRect(x + k * u, y + r * u, x + (k + 1) * u, y + (r + 1) * u, p);
             }
             p.setAlpha(255);
         }
