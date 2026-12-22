@@ -3,7 +3,7 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.lumacontrol.juegos'
     compileSdk 34
-    defaultConfig { applicationId 'com.lumacontrol.juegos'; minSdk 26; targetSdk 34; versionCode 8; versionName '1.5' }
+    defaultConfig { applicationId 'com.lumacontrol.juegos'; minSdk 26; targetSdk 34; versionCode 9; versionName '1.5.1' }
     signingConfigs {
         luma {
             // Fixed key from GitHub secrets (see workflow); falls back to the default debug key locally.

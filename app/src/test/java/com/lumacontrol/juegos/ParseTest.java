@@ -41,6 +41,10 @@ public class ParseTest {
     @Test public void steamAndStates() throws Exception {
         assertEquals(782330, Steam.app(new JSONObject("{\"websites\":[{\"url\":\"https://doom.com\"},{\"url\":\"https://store.steampowered.com/app/782330/DOOM\"}]}")));
         assertEquals(0, Steam.app(new JSONObject("{}")));
+        assertEquals(7.5, Rate.at(74, 100), 0.001);
+        assertEquals(0.5, Rate.at(-3, 100), 0.001);
+        assertEquals("21 dic", GameActivity.shortDate("2026-12-21", 2026));
+        assertEquals("mar 2024", GameActivity.shortDate("2024-03-05", 2026));
         assertEquals("Japón", Igdb.region("Japan"));
         assertEquals("Completado", Store.today(new JSONObject("{\"status\":\"Terminado\"}")).optString("status"));
         assertEquals("Jugando", Store.today(new JSONObject("{\"status\":\"En pausa\"}")).optString("status"));
