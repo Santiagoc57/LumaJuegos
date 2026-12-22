@@ -185,7 +185,7 @@ final class Sheet {
         box.setPadding(p, p, p, Ui.dp(a, 22));
         LinearLayout h = Ui.row(a);
         ImageView iv = Ui.pic(a, 8);
-        Ui.cover(iv, g.optString("poster"), "cover_big", Ui.dp(a, 118));
+        Ui.cover(iv, Store.poster(a, g), "cover_big", Ui.dp(a, 118));
         h.addView(iv, Ui.lp(a, 54, 72, 0, 0, 12, 0));
         LinearLayout t = Ui.col(a);
         TextView n = Ui.bold(a, g.optString("title"), 18);

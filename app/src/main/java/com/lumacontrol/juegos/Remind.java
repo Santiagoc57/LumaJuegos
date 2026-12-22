@@ -131,7 +131,7 @@ final class Remind {
         Intent i = kind.equals(TIMER) ? new Intent(c, HomeActivity.class) : new Intent(c, GameActivity.class).putExtra("game", g.toString());
         Notification.Builder b = new Notification.Builder(c, kind).setSmallIcon(R.drawable.ic_pad).setColor(Ui.DEEP).setContentTitle(g.optString("title")).setContentText(x.optString("text")).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, g.optInt("id"), i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        try { byte[] raw = Net.req("GET", Igdb.IMG + "t_cover_big/" + g.optString("poster") + ".jpg", null); b.setLargeIcon(android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length)); } catch (Exception ignored) { }
+        try { byte[] raw = Net.req("GET", Igdb.IMG + "t_cover_big/" + Store.poster(c, g) + ".jpg", null); b.setLargeIcon(android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length)); } catch (Exception ignored) { }
         nm.notify(kind, g.optInt("id"), b.build());
     }
 

@@ -56,6 +56,24 @@ final class Store {
         return out;
     }
 
+    // ---------- the covers you chose: {id: image} ----------
+    private static JSONObject covers;
+
+    static synchronized JSONObject covers(Context c) {
+        if (covers == null) try { covers = new JSONObject(s(c, "covers", "{}")); } catch (JSONException e) { covers = new JSONObject(); }
+        return covers;
+    }
+
+    /** The cover to show: yours, or the game's own. */
+    static synchronized String poster(Context c, JSONObject g) { return covers(c).optString(String.valueOf(g.optInt("id")), g.optString("poster")); }
+
+    /** Empty goes back to the game's own. */
+    static synchronized void cover(Context c, int id, String image) {
+        try { if (image.isEmpty()) covers(c).remove("" + id); else covers(c).put("" + id, image); } catch (JSONException ignored) { }
+        put(c, "covers", covers(c).toString());
+        changes++;
+    }
+
     static JSONObject basic(JSONObject g) {
         JSONObject o = new JSONObject();
         for (String k : BASIC) if (g.has(k)) try { o.put(k, g.get(k)); } catch (JSONException ignored) { }
@@ -257,7 +275,7 @@ final class Store {
         JSONArray a = new JSONArray();
         for (JSONObject o : all(c)) a.put(o);
         return new JSONObject().put("app", "Luma Juegos").put("version", 1).put("date", LocalDate.now().toString())
-                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("sessions", sessions(c)).put("consoles", s(c, "consoles", Consoles.DEFAULT));
+                .put("library", a).put("diary", diary(c)).put("lists", lists(c)).put("sessions", sessions(c)).put("covers", covers(c)).put("consoles", s(c, "consoles", Consoles.DEFAULT));
     }
 
     /** Adds the copy to what you have; for the same game, the copy wins. */
@@ -282,6 +300,8 @@ final class Store {
             for (JSONArray x : new JSONArray[]{lists(c), l}) for (int i = 0; i < x.length(); i++) m.put(x.getJSONObject(i).optString("name"), x.getJSONObject(i));
             saveLists(c, new JSONArray(m.values()));
         }
+        JSONObject cv = b.optJSONObject("covers");
+        if (cv != null) for (Iterator<String> it = cv.keys(); it.hasNext(); ) { String k = it.next(); cover(c, Integer.parseInt(k), cv.optString(k)); }
         if (!b.optString("consoles").isEmpty()) put(c, "consoles", b.optString("consoles"));
         return a.length();
     }

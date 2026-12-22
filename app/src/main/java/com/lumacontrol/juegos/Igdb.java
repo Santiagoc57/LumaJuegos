@@ -194,6 +194,27 @@ final class Igdb {
         return m;
     }
 
+    static String region(String en) {
+        switch (en) { case "Japan": return "Japón"; case "Korea": return "Corea"; case "Europe": case "EU": return "Europa"; case "Brazil": return "Brasil"; case "Taiwan": return "Taiwán"; default: return en; }
+    }
+
+    /** Other covers of the same game, {image: name}: other countries, special editions, other versions and upright art. */
+    static LinkedHashMap<String, String> covers(Context c, JSONObject full) throws IOException {
+        int id = full.optInt("id");
+        LinkedHashMap<String, String> m = new LinkedHashMap<>();
+        if (full.optJSONObject("cover") != null) m.put(full.optJSONObject("cover").optString("image_id"), "Original");
+        JSONArray a = ask(c, "game_localizations", "fields region.name,cover.image_id; where game = " + id + " & cover != null; limit 20;");
+        for (int i = 0; i < a.length(); i++) { JSONObject x = a.optJSONObject(i), r = x.optJSONObject("region"); add(m, x, r == null ? "Otro país" : region(r.optString("name"))); }
+        a = ask(c, "games", "fields name,cover.image_id; where version_parent = " + id + " & cover != null; limit 30;");
+        for (int i = 0; i < a.length(); i++) add(m, a.optJSONObject(i), a.optJSONObject(i).optString("name"));
+        for (String k : new String[]{"ports", "remasters", "remakes", "expanded_games"}) { JSONArray v = full.optJSONArray(k); for (int i = 0; v != null && i < v.length(); i++) add(m, v.optJSONObject(i), v.optJSONObject(i).optString("name")); }
+        a = ask(c, "artworks", "fields image_id,width,height; where game = " + id + "; limit 50;");
+        for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i).optInt("height") > a.optJSONObject(i).optInt("width") * 1.15) m.putIfAbsent(a.optJSONObject(i).optString("image_id"), "Arte");
+        return m;
+    }
+
+    private static void add(Map<String, String> m, JSONObject x, String name) { JSONObject cv = x.optJSONObject("cover"); if (cv != null && !cv.optString("image_id").isEmpty()) m.putIfAbsent(cv.optString("image_id"), name); }
+
     /** Everything for the game's page, kept a week. */
     static JSONObject full(Context c, int id) throws IOException {
         File f = new File(c.getCacheDir(), "q_game3_" + id + ".json");

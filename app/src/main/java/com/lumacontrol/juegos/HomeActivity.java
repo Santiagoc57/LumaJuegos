@@ -120,7 +120,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? 0xFF1C1626 : 0xFF2A2139, Ui.dp(this, 19));
             if (d.equals(now)) bg.setStroke(Ui.dp(this, 2), Ui.LIVE);
             iv.setBackground(bg);
-            if (s != null) Ui.cover(iv, s.optString("poster"), "cover_big", Ui.dp(this, 118));
+            if (s != null) Ui.cover(iv, Store.poster(this, s), "cover_big", Ui.dp(this, 118));
             else if (d.equals(now)) { iv.setImageResource(R.drawable.ic_plus); iv.setColorFilter(Ui.LIVE); int q = Ui.dp(this, 10); iv.setPadding(q, q, q, q); }
             b.addView(iv, Ui.lp(this, 38, 38, 0, 5, 0, 0));
             b.setContentDescription(Ui.date(day) + (s == null ? "" : ": " + s.optString("title") + ", " + Sheet.span(min.get(day))));
@@ -166,7 +166,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         c.setPadding(p, p, p, p);
         ImageView iv = Ui.pic(this, 8);
         c.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 96)));
-        Ui.cover(iv, g.optString("poster"), "cover_big", Ui.dp(this, 118));
+        Ui.cover(iv, Store.poster(this, g), "cover_big", Ui.dp(this, 118));
         LinearLayout t = Ui.col(this);
         t.setPadding(Ui.dp(this, 12), 0, 0, 0);
         TextView n = Ui.bold(this, g.optString("title"), 16);

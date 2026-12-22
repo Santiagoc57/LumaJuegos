@@ -150,7 +150,7 @@ final class Ui {
         FrameLayout fr = new FrameLayout(a);
         ImageView iv = pic(a, 8);
         fr.addView(iv, new FrameLayout.LayoutParams(w, w * 4 / 3));
-        cover(iv, g.optString("poster"), "cover_big", w);
+        cover(iv, Store.poster(a, g), "cover_big", w);
         col.addView(fr);
         TextView t = text(a, g.optString("title"), 12, FG);
         t.setMaxLines(2);
@@ -217,7 +217,14 @@ final class Ui {
     static void redecorate(View v) {
         if (!(v instanceof ViewGroup)) return;
         ViewGroup g = (ViewGroup) v;
-        if (g.getTag() instanceof JSONObject && g.getChildCount() > 0 && g.getChildAt(0) instanceof FrameLayout) { decorate(v.getContext(), (FrameLayout) g.getChildAt(0), (JSONObject) g.getTag()); return; }
+        if (g.getTag() instanceof JSONObject && g.getChildCount() > 0 && g.getChildAt(0) instanceof FrameLayout) {
+            FrameLayout fr = (FrameLayout) g.getChildAt(0);
+            JSONObject x = (JSONObject) g.getTag();
+            String p = Store.poster(v.getContext(), x);
+            if (fr.getChildAt(0) instanceof ImageView && !p.equals(fr.getChildAt(0).getTag())) cover((ImageView) fr.getChildAt(0), p, "cover_big", fr.getChildAt(0).getLayoutParams().width);
+            decorate(v.getContext(), fr, x);
+            return;
+        }
         for (int i = 0; i < g.getChildCount(); i++) redecorate(g.getChildAt(i));
     }
 

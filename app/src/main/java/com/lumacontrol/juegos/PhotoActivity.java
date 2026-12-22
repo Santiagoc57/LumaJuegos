@@ -170,7 +170,7 @@ public class PhotoActivity extends Activity {
             LinearLayout r = Ui.row(this);
             r.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
             ImageView iv = Ui.pic(this, 6);
-            Ui.cover(iv, g.optString("poster"), "cover_big", Ui.dp(this, 118));
+            Ui.cover(iv, Store.poster(this, g), "cover_big", Ui.dp(this, 118));
             r.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 64)));
             LinearLayout t = Ui.col(this);
             t.setPadding(Ui.dp(this, 12), 0, 0, 0);

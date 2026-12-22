@@ -215,7 +215,7 @@ public class LibraryActivity extends Screen implements Sheet.Changed, Selection.
             t.addView(Ui.one(Ui.bold(this, o.optString("name"), 16)));
             t.addView(Ui.text(this, n + (n == 1 ? " juego" : " juegos"), 13, Ui.DIM));
             c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-            for (int k = 0; k < Math.min(3, n); k++) { ImageView iv = Ui.pic(this, 6); Ui.cover(iv, g.optJSONObject(k).optString("poster"), "cover_big", Ui.dp(this, 118)); c.addView(iv, Ui.lp(this, 45, 60, 6, 0, 0, 0)); }
+            for (int k = 0; k < Math.min(3, n); k++) { ImageView iv = Ui.pic(this, 6); Ui.cover(iv, Store.poster(this, g.optJSONObject(k)), "cover_big", Ui.dp(this, 118)); c.addView(iv, Ui.lp(this, 45, 60, 6, 0, 0, 0)); }
             c.setMinimumHeight(Ui.dp(this, 84));
             c.setOnClickListener(v -> startActivity(new Intent(this, ListActivity.class).putExtra("list", o.optString("name"))));
             body.addView(c, Ui.lp(this, -1, -2, 0, 12, 0, 0));

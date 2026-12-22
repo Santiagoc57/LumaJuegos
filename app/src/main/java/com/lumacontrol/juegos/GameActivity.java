@@ -16,10 +16,12 @@ import java.util.*;
 /** A game: cover, scores, your state, how long it takes, trailer, images, data, saga, versions and similar ones. */
 public class GameActivity extends Screen implements Sheet.Changed {
     JSONObject game;
-    LinearLayout box, me, body, talk, shop, menu;
+    LinearLayout box, me, body, shop, menu, nums;
     View shade;
     ImageView fab;
-    JSONObject steam;
+    JSONObject full, steam;
+    ImageView cover;
+    TextView kind, on;
     int tab;
     FrameLayout hero;
     ImageView heart;
@@ -63,9 +65,20 @@ public class GameActivity extends Screen implements Sheet.Changed {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.BOTTOM);
-        ImageView cover = Ui.pic(this, 10);
-        top.addView(cover, new LinearLayout.LayoutParams(Ui.dp(this, 118), Ui.dp(this, 157)));
-        Ui.cover(cover, game.optString("poster"), "cover_big", Ui.dp(this, 118));
+        cover = Ui.pic(this, 10);
+        FrameLayout cf = new FrameLayout(this);
+        cf.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        ImageView pen = Ui.glass(this, R.drawable.ic_edit, "", null);
+        pen.setClickable(false);
+        pen.setBackground(Ui.round(0xE60B0B0C, Ui.dp(this, 15)));
+        int q = Ui.dp(this, 7);
+        pen.setPadding(q, q, q, q);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30), Gravity.BOTTOM | Gravity.RIGHT);
+        pl.setMargins(0, 0, Ui.dp(this, 5), Ui.dp(this, 5));
+        cf.addView(pen, pl);
+        cf.setContentDescription("Cambiar portada");
+        cf.setOnClickListener(v -> covers());
+        top.addView(cf, new LinearLayout.LayoutParams(Ui.dp(this, 118), Ui.dp(this, 157)));
         LinearLayout t = Ui.col(this);
         t.setPadding(Ui.dp(this, 14), 0, 0, 0);
         TextView n = Ui.bold(this, game.optString("title"), 22);
@@ -73,19 +86,25 @@ public class GameActivity extends Screen implements Sheet.Changed {
         t.addView(n);
         String when = game.optString("date").compareTo(java.time.LocalDate.now().toString()) > 0 ? (game.optString("when").isEmpty() ? "Sale el " : "Sale: ") + Ui.release(game) : game.optString("year");
         t.addView(Ui.text(this, when, 14, when.startsWith("Sale") ? Ui.LIVE : Ui.SOFT));
-        t.addView(Ui.text(this, Ui.names(game.optJSONArray("platforms")), 13, Ui.DIM));
+        kind = Ui.text(this, "", 14, Ui.LIVE);
+        t.addView(kind);
+        on = Ui.text(this, "", 13, Ui.DIM);
+        t.addView(on);
+        about();
         top.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(top, Ui.lp(this, -1, -2, 16, -60, 16, 0));
 
         me = Ui.col(this);
         box.addView(me, Ui.lp(this, -1, -2, 16, 12, 16, 0));
         body = Ui.col(this);
-        talk = Ui.col(this);
         shop = Ui.col(this);
-        LinearLayout[] pages = {body, talk, shop};
-        box.addView(Ui.pills(this, new String[]{"Info", "Reseñas", "Tienda"}, new int[]{R.drawable.ic_info, R.drawable.ic_message, R.drawable.ic_bag}, new int[]{Ui.SOFT, Ui.SOFT, Ui.SOFT}, i -> i == tab, i -> {
+        LinearLayout[] pages = {body, shop};
+        box.addView(Ui.pills(this, new String[]{"Info", "Tienda"}, new int[]{R.drawable.ic_info, R.drawable.ic_bag}, new int[]{Ui.SOFT, Ui.SOFT}, i -> i == tab, i -> {
             tab = i;
-            for (int k = 0; k < 3; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+            for (int k = 0; k < 2; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+            // the shops end at the last one, without the «+» over it
+            fab.setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+            box.setPadding(0, 0, 0, Ui.dp(this, i == 0 ? 96 : 20));
         }), Ui.lp(this, -1, -2, 16, 16, 16, 0));
         for (LinearLayout p : pages) { box.addView(p); p.setVisibility(p == body ? View.VISIBLE : View.GONE); }
         plus(root);
@@ -104,29 +123,105 @@ public class GameActivity extends Screen implements Sheet.Changed {
         heart.setImageResource(R.drawable.ic_heart);
         heart.setColorFilter(o != null && o.optBoolean("fav") ? 0xFFF472B6 : 0xFFF4F4F5);
         heart.setContentDescription(o != null && o.optBoolean("fav") ? "Quitar de favoritos" : "Agregar a favoritos");
-        review();
+        String img = Store.poster(this, game);
+        if (!img.equals(cover.getTag())) Ui.cover(cover, img, "cover_big", Ui.dp(this, 118));
         if (menu.getVisibility() == View.VISIBLE) fill();
         if (o == null) return;
+        LinearLayout st = Ui.row(this);
+        st.setGravity(Gravity.CENTER);
+        for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(o.optString("status"))) fact(st, Sheet.ICON[i], Store.COLOR[i], Store.STATUS[i]);
+        if (o.optInt("platform") > 0) fact(st, R.drawable.ic_pad, Ui.SOFT, Consoles.name(o.optInt("platform")));
+        if (o.optDouble("score", 0) > 0) fact(st, R.drawable.ic_star, 0xFFFACC15, ten(o.optDouble("score")));
+        if (st.getChildCount() > 0) me.addView(st);
         List<String> x = new ArrayList<>();
-        for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(o.optString("status"))) {
-            LinearLayout st = Ui.row(this);
-            ImageView ic = new ImageView(this);
-            ic.setImageResource(Sheet.ICON[i]);
-            ic.setColorFilter(Store.COLOR[i]);
-            st.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
-            TextView n = Ui.bold(this, Store.STATUS[i] + (o.optDouble("score", 0) > 0 ? "  ·  ★ " + Ui.num(o.optDouble("score")) : ""), 15);
-            n.setTextColor(Store.COLOR[i]);
-            n.setPadding(Ui.dp(this, 8), 0, 0, 0);
-            st.addView(n);
-            me.addView(st);
-        }
-        if (o.optInt("platform") > 0) x.add(Consoles.name(o.optInt("platform")));
         if (!o.optString("copy").isEmpty()) x.add(o.optString("copy"));
         if (o.optDouble("hours", 0) > 0) x.add(Ui.num(o.optDouble("hours")) + " h jugadas");
         if (!o.optString("finished").isEmpty()) x.add("Completado el " + Ui.date(o.optString("finished")));
         else if (!o.optString("started").isEmpty()) x.add("Desde el " + Ui.date(o.optString("started")));
         if (!o.optString("lent").isEmpty()) x.add("Prestado a " + o.optString("lent"));
-        if (!x.isEmpty()) me.addView(Ui.text(this, String.join("  ·  ", x), 13, Ui.SOFT), Ui.lp(this, -1, -2, 0, 4, 0, 0));
+        for (String l : new String[]{String.join("  ·  ", x), o.optString("review").isEmpty() ? "" : "«" + o.optString("review") + "»"}) {
+            if (l.isEmpty()) continue;
+            TextView t = Ui.text(this, l, 13, Ui.SOFT);
+            t.setGravity(Gravity.CENTER);
+            me.addView(t, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        }
+    }
+
+    static String ten(double score) { return Ui.num(score) + "/10"; }
+
+    /** Symbol and word, with a line before it if it isn't the first. */
+    void fact(LinearLayout to, int icon, int color, String s) {
+        if (to.getChildCount() > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(0x40FFFFFF);
+            to.addView(line, Ui.lp(this, 1, 16, 14, 0, 14, 0));
+        }
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(icon);
+        ic.setColorFilter(color);
+        to.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19)));
+        TextView n = Ui.one(Ui.bold(this, s, 15));
+        n.setPadding(Ui.dp(this, 7), 0, 0, 0);
+        to.addView(n);
+    }
+
+    /** Genre and consoles, under the title. */
+    void about() {
+        kind.setText(join(game.optJSONArray("genres")));
+        kind.setVisibility(kind.length() > 0 ? View.VISIBLE : View.GONE);
+        on.setText(Ui.names(game.optJSONArray("platforms")));
+    }
+
+    // ---------- another cover ----------
+    void covers() {
+        if (full == null) { Ui.notice(this, "Espera a que cargue el juego", null, null); return; }
+        Dialog d = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        LinearLayout c = Ui.col(this);
+        int p = Ui.dp(this, 16);
+        c.setPadding(p, p, p, Ui.dp(this, 22));
+        LinearLayout h = Ui.row(this);
+        h.addView(Ui.bold(this, "Cambiar portada", 20), new LinearLayout.LayoutParams(0, -2, 1));
+        h.addView(Ui.icon(this, R.drawable.ic_close, "Cerrar", Ui.SOFT, v -> d.dismiss()));
+        c.addView(h);
+        TextView say = Ui.text(this, "Buscando portadas…", 14, Ui.SOFT);
+        c.addView(say, Ui.lp(this, -1, -2, 0, 12, 0, 12));
+        Sheet.bottom(this, d, c);
+        JSONObject g = full;
+        Ui.WORK.submit(() -> {
+            try {
+                LinkedHashMap<String, String> m = Igdb.covers(getApplicationContext(), g);
+                Ui.H.post(() -> { if (isDestroyed() || !d.isShowing()) return; if (m.size() < 2) say.setText("IGDB no tiene otras portadas de este juego."); else { c.removeView(say); grid(c, m, d); } });
+            } catch (Exception e) { Ui.H.post(() -> say.setText(Ui.error(e))); }
+        });
+    }
+
+    void grid(LinearLayout c, Map<String, String> m, Dialog d) {
+        String now = Store.poster(this, game), own = game.optString("poster");
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 32 + 20)) / 3, i = 0;
+        LinearLayout line = null;
+        for (Map.Entry<String, String> e : m.entrySet()) {
+            if (i % 3 == 0) { line = new LinearLayout(this); c.addView(line, Ui.lp(this, -1, -2, 0, 12, 0, 0)); }
+            boolean me = e.getKey().equals(now);
+            LinearLayout one = Ui.col(this);
+            ImageView iv = Ui.pic(this, 8);
+            Ui.cover(iv, e.getKey(), "cover_big", w);
+            if (me) { android.graphics.drawable.GradientDrawable edge = Ui.round(0, Ui.dp(this, 8)); edge.setStroke(Ui.dp(this, 3), Ui.LIVE); iv.setForeground(edge); }
+            one.addView(iv, new LinearLayout.LayoutParams(w, w * 4 / 3));
+            TextView t = Ui.one(Ui.text(this, e.getValue(), 12, me ? Ui.LIVE : Ui.SOFT));
+            t.setPadding(0, Ui.dp(this, 5), 0, 0);
+            one.addView(t);
+            one.setContentDescription(e.getValue() + (me ? ", elegida" : ""));
+            one.setOnClickListener(v -> {
+                d.dismiss();
+                Store.cover(this, game.optInt("id"), e.getKey().equals(own) ? "" : e.getKey());
+                changed();
+                Ui.notice(this, "Portada cambiada", "Deshacer", () -> { Store.cover(this, game.optInt("id"), now.equals(own) ? "" : now); changed(); });
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, -2);
+            lp.rightMargin = i % 3 < 2 ? Ui.dp(this, 10) : 0;
+            line.addView(one, lp);
+            i++;
+        }
     }
 
     @Override public void onBackPressed() { if (menu != null && menu.getVisibility() == View.VISIBLE) open(false); else super.onBackPressed(); }
@@ -196,117 +291,40 @@ public class GameActivity extends Screen implements Sheet.Changed {
     }
 
     // ---------- scores ----------
-    /** A ring that fills up to the score. */
-    static final class Ring extends View {
-        final int v;
+    /** The slanted mark over each score. */
+    static final class Slash extends View {
         final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path path = new android.graphics.Path();
 
-        Ring(android.content.Context c, int v) { super(c); this.v = v; }
+        Slash(android.content.Context c) { super(c); p.setColor(Ui.LIVE); }
 
         @Override protected void onDraw(android.graphics.Canvas c) {
-            float w = Ui.dp(getContext(), 4), s = getWidth();
-            p.setStyle(android.graphics.Paint.Style.STROKE);
-            p.setStrokeWidth(w);
-            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-            p.setColor(0xFF2A2139);
-            c.drawArc(w, w, s - w, s - w, 0, 360, false, p);
-            p.setColor(Ui.LIVE);
-            c.drawArc(w, w, s - w, s - w, -90, 3.6f * v, false, p);
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setTypeface(Ui.strong);
-            p.setTextSize(s * 0.3f);
-            p.setColor(Ui.FG);
-            p.setTextAlign(android.graphics.Paint.Align.CENTER);
-            c.drawText(String.valueOf(v), s / 2, s / 2 + s * 0.105f, p);
+            float w = getWidth(), h = getHeight();
+            path.reset();
+            path.moveTo(h, 0); path.lineTo(w, 0); path.lineTo(w - h, h); path.lineTo(0, h); path.close();
+            c.drawPath(path, p);
         }
     }
 
-    void ring(LinearLayout to, int v, String name, String sub) {
+    void score(String v, String name) {
         LinearLayout c = Ui.col(this);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setContentDescription(name + ": " + v + " de 100, " + sub);
-        c.addView(new Ring(this, v), new LinearLayout.LayoutParams(Ui.dp(this, 62), Ui.dp(this, 62)));
-        TextView n = Ui.bold(this, name, 12), s = Ui.text(this, sub, 11, Ui.DIM);
-        n.setGravity(Gravity.CENTER);
-        n.setPadding(0, Ui.dp(this, 6), 0, 0);
-        s.setGravity(Gravity.CENTER);
+        c.setContentDescription(name + ": " + v);
+        c.addView(new Slash(this), new LinearLayout.LayoutParams(Ui.dp(this, 16), Ui.dp(this, 5)));
+        TextView n = Ui.bold(this, v, 32), s = Ui.text(this, name, 13, Ui.SOFT);
+        n.setIncludeFontPadding(false);
+        n.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 3));
         c.addView(n);
         c.addView(s);
-        to.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+        nums.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
-    static String few(int n) { return n >= 1000 ? Math.round(n / 1000f) + " mil" : String.valueOf(n); }
-
-    JSONObject full;
-
-    void rings(LinearLayout to) {
-        to.removeAllViews();
-        if (full == null) return;
-        if (game.optInt("critic") > 0) ring(to, game.optInt("critic"), "Críticos IGDB", few(full.optInt("aggregated_rating_count")) + " medios");
-        if (game.optInt("users") > 0) ring(to, game.optInt("users"), "Usuarios IGDB", few(full.optInt("rating_count")) + " notas");
-        if (steam != null && steam.optInt("total") > 0) ring(to, steam.optInt("percent"), "Steam", few(steam.optInt("total")) + " reseñas");
-    }
-
-    // ---------- reviews ----------
-    LinearLayout yours, nums, nums2;
-
-    void review() {
-        if (yours == null) { yours = Ui.col(this); }
-        yours.removeAllViews();
-        JSONObject o = Store.find(this, game.optInt("id"));
-        String t = o == null ? "" : o.optString("review");
-        LinearLayout h = Ui.row(this);
-        h.addView(Ui.bold(this, "Tu reseña", 15), new LinearLayout.LayoutParams(0, -2, 1));
-        if (o != null && o.optDouble("score", 0) > 0) { TextView s = Ui.bold(this, "★ " + Ui.num(o.optDouble("score")), 15); s.setTextColor(0xFFFACC15); h.addView(s); }
-        yours.addView(h);
-        yours.addView(Ui.text(this, t.isEmpty() ? "Toca para poner nota y escribir qué te pareció" : t, 14, t.isEmpty() ? Ui.DIM : Ui.FG), Ui.lp(this, -1, -2, 0, 4, 0, 0));
-        android.graphics.drawable.GradientDrawable bg = Ui.round(Ui.CARD, Ui.dp(this, 16));
-        bg.setStroke(Ui.dp(this, 1), Ui.DEEP);
-        yours.setBackground(bg);
-        int p = Ui.dp(this, 14);
-        yours.setPadding(p, p, p, p);
-        yours.setOnClickListener(v -> Sheet.edit(this, game));
-    }
-
-    void talk(String problem) {
-        talk.removeAllViews();
-        nums2 = new LinearLayout(this);
-        talk.addView(nums2, Ui.lp(this, -1, -2, 16, 18, 16, 0));
-        rings(nums2);
-        if (yours.getParent() != null) ((android.view.ViewGroup) yours.getParent()).removeView(yours);
-        talk.addView(yours, Ui.lp(this, -1, -2, 16, 18, 16, 0));
-        JSONArray l = steam == null ? null : steam.optJSONArray("reviews");
-        if (l == null || l.length() == 0) {
-            talk.addView(Ui.text(this, problem != null ? problem : Steam.app(full) == 0 ? "Este juego no está en Steam, que es de donde salen las reseñas de otros jugadores." : "Nadie ha escrito una reseña larga en Steam.", 14, Ui.SOFT), Ui.lp(this, -1, -2, 16, 18, 16, 0));
-            return;
-        }
-        if (!l.optJSONObject(0).optBoolean("es")) talk.addView(Ui.text(this, "No hay reseñas en español; estas están en inglés.", 13, Ui.DIM), Ui.lp(this, -1, -2, 16, 16, 16, 0));
-        for (int i = 0; i < l.length(); i++) {
-            JSONObject x = l.optJSONObject(i);
-            boolean up = x.optBoolean("up");
-            LinearLayout c = Ui.col(this);
-            c.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 16)));
-            int p = Ui.dp(this, 14);
-            c.setPadding(p, p, p, p);
-            LinearLayout h = Ui.row(this);
-            ImageView th = new ImageView(this);
-            th.setImageResource(R.drawable.ic_thumb);
-            th.setColorFilter(up ? 0xFF4ADE80 : 0xFFF87171);
-            th.setRotation(up ? 0 : 180);
-            h.addView(th, new LinearLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18)));
-            TextView n = Ui.bold(this, up ? "Lo recomienda" : "No lo recomienda", 14);
-            n.setPadding(Ui.dp(this, 9), 0, 0, 0);
-            h.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
-            h.addView(Ui.text(this, "Steam · " + x.optInt("hours") + " h", 12, Ui.DIM));
-            c.addView(h);
-            TextView t = Ui.text(this, x.optString("text"), 14, Ui.SOFT);
-            t.setMaxLines(6);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            c.addView(t, Ui.lp(this, -1, -2, 0, 8, 0, 0));
-            c.setOnClickListener(v -> t.setMaxLines(t.getMaxLines() == 6 ? 400 : 6));
-            talk.addView(c, Ui.lp(this, -1, -2, 16, 10, 16, 0));
-        }
-        talk.addView(Ui.button(this, "Ver todas en Steam", false, v -> web("https://steamcommunity.com/app/" + Steam.app(full) + "/reviews/")), Ui.lp(this, -1, -2, 16, 14, 16, 0));
+    void scores() {
+        nums.removeAllViews();
+        if (game.optInt("critic") > 0) score("" + game.optInt("critic"), "Crítica IGDB");
+        if (game.optInt("users") > 0) score("" + game.optInt("users"), "Usuarios IGDB");
+        if (steam != null && steam.optInt("total") > 0) score(steam.optInt("percent") + "%", "Steam");
+        nums.setVisibility(nums.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
     // ---------- shops ----------
@@ -329,7 +347,6 @@ public class GameActivity extends Screen implements Sheet.Changed {
         int plat = o == null ? 0 : o.optInt("platform");
         if (plat == 0) { JSONArray ps = game.optJSONArray("platforms"); for (int i = 0; ps != null && i < ps.length(); i++) if (!Consoles.name(ps.optInt(i)).isEmpty()) { plat = ps.optInt(i); break; } }
         row("Mercado Libre", "En físico, nuevo o usado", 0xFFFACC15, "https://listado.mercadolibre.com.co/" + (Ui.plain(game.optString("title") + " " + Consoles.name(plat))));
-        shop.addView(Ui.text(this, "Abre la búsqueda en cada tienda; allí ves si está disponible y el precio.", 12, Ui.DIM), Ui.lp(this, -1, -2, 16, 14, 16, 0));
     }
 
     void row(String name, String sub, int color, String url) {
@@ -368,17 +385,8 @@ public class GameActivity extends Screen implements Sheet.Changed {
         JSONObject fresh = Igdb.card(g);
         for (String k : Store.BASIC) try { game.put(k, fresh.get(k)); } catch (JSONException ignored) { }
         full = g;
-        talk(null);
+        about();
         shop();
-        int app = Steam.app(g);
-        if (app > 0) Ui.WORK.submit(() -> {
-            JSONObject got = null;
-            String bad = null;
-            try { got = Steam.reviews(getApplicationContext(), app); } catch (Exception e) { bad = "Steam no respondió. " + Ui.error(e); }
-            JSONObject o = got;
-            String m = bad;
-            Ui.H.post(() -> { if (isDestroyed()) return; steam = o; talk(m); if (nums != null) { rings(nums); nums.setVisibility(nums.getChildCount() > 0 ? View.VISIBLE : View.GONE); } });
-        });
         body.removeAllViews();
         List<String> art = images(g.optJSONArray("artworks")), shots = images(g.optJSONArray("screenshots"));
         String back = !shots.isEmpty() ? shots.get(0) : art.isEmpty() ? "" : art.get(0);
@@ -386,32 +394,65 @@ public class GameActivity extends Screen implements Sheet.Changed {
 
         // scores and how long it takes
         nums = new LinearLayout(this);
-        rings(nums);
-        body.addView(nums, Ui.lp(this, -1, -2, 16, 20, 16, 0));
+        scores();
+        body.addView(nums, Ui.lp(this, -1, -2, 16, 22, 16, 0));
+        View line = new View(this);
+        line.setBackgroundColor(0x26FFFFFF);
+        body.addView(line, Ui.lp(this, -1, 1, 16, 18, 16, 0));
+        String long1 = "";
         JSONObject tm = g.optJSONObject("time");
         if (tm != null) {
             long main = tm.optLong("normally") > 0 ? tm.optLong("normally") : tm.optLong("hastily");
             // with few reports the average can be absurd: finishing it never takes longer than doing it all
             long whole = tm.optLong("completely");
             if (whole > 0 && main > whole * 1.2) main = tm.optLong("hastily") > 0 && tm.optLong("hastily") <= whole ? tm.optLong("hastily") : 0;
-            if (main > 0) body.addView(Ui.text(this, "Se termina en unas " + Igdb.hours(main), 14, Ui.SOFT), Ui.lp(this, -1, -2, 16, 14, 16, 0));
+            if (main > 0) long1 = Igdb.hours(main) + " de historia";
         }
 
         String sum = g.optString("summary").trim().replaceAll("\\s*\\n\\s*", "\n\n");
-        if (!sum.isEmpty()) {
-            head("De qué va");
+        int app = Steam.app(g);
+        if (!sum.isEmpty() || !long1.isEmpty() || app > 0) {
+            head("Sobre el juego", null);
             TextView s = Ui.text(this, sum, 15, Ui.SOFT);
             s.setLineSpacing(0, 1.2f);
             s.setMaxLines(6);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             s.setOnClickListener(v -> s.setMaxLines(s.getMaxLines() == 6 ? 200 : 6));
             body.addView(s, Ui.lp(this, -1, -2, 16, 0, 16, 0));
-            Ui.WORK.submit(() -> { try { String es = Ai.spanish(getApplicationContext(), game.optInt("id"), sum); Ui.H.post(() -> { if (!isDestroyed()) s.setText(es); }); } catch (Exception ignored) { } });
+            // IGDB writes in English: your OpenAI key translates it; without it, Steam's own text in Spanish
+            boolean[] done = {false};
+            if (!sum.isEmpty()) Ui.WORK.submit(() -> { try { String es = Ai.spanish(getApplicationContext(), game.optInt("id"), sum); Ui.H.post(() -> { if (!isDestroyed()) { done[0] = true; s.setText(es); } }); } catch (Exception ignored) { } });
+            if (app > 0) Ui.WORK.submit(() -> { try { JSONObject o = Steam.info(getApplicationContext(), app); Ui.H.post(() -> { if (isDestroyed()) return; steam = o; scores(); if (!done[0] && !o.optString("about").isEmpty()) s.setText(o.optString("about")); }); } catch (Exception ignored) { } });
+            if (!long1.isEmpty()) {
+                LinearLayout t = Ui.row(this);
+                ImageView ck = new ImageView(this);
+                ck.setImageResource(R.drawable.ic_clock);
+                ck.setColorFilter(Ui.SOFT);
+                t.addView(ck, new LinearLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18)));
+                TextView n = Ui.text(this, long1, 14, Ui.SOFT);
+                n.setPadding(Ui.dp(this, 8), 0, 0, 0);
+                t.addView(n);
+                body.addView(t, Ui.lp(this, -1, -2, 16, 12, 16, 0));
+            }
+        }
+
+        shots.addAll(art);
+        if (!shots.isEmpty()) {
+            head("Capturas", () -> viewer(shots, 0));
+            LinearLayout r = strip();
+            for (int i = 0; i < Math.min(16, shots.size()); i++) {
+                int k = i;
+                ImageView iv = Ui.pic(this, 12);
+                iv.setContentDescription("Imagen " + (i + 1));
+                Ui.cover(iv, shots.get(i), "screenshot_med", Ui.dp(this, 232));
+                iv.setOnClickListener(v -> viewer(shots, k));
+                r.addView(iv, Ui.lp(this, 232, 130, 0, 0, 10, 0));
+            }
         }
 
         JSONArray vs = g.optJSONArray("videos");
         if (vs != null && vs.length() > 0) {
-            head("Videos");
+            head("Videos", null);
             LinearLayout r = strip();
             for (int i = 0; i < Math.min(10, vs.length()); i++) {
                 JSONObject v = vs.optJSONObject(i);
@@ -427,20 +468,6 @@ public class GameActivity extends Screen implements Sheet.Changed {
                 f.setContentDescription("Ver video: " + v.optString("name"));
                 f.setOnClickListener(x -> web("https://www.youtube.com/watch?v=" + Net.enc(yt)));
                 r.addView(f, Ui.lp(this, 232, 130, 0, 0, 10, 0));
-            }
-        }
-
-        shots.addAll(art);
-        if (!shots.isEmpty()) {
-            head("Imágenes");
-            LinearLayout r = strip();
-            for (int i = 0; i < Math.min(16, shots.size()); i++) {
-                int k = i;
-                ImageView iv = Ui.pic(this, 12);
-                iv.setContentDescription("Imagen " + (i + 1));
-                Ui.cover(iv, shots.get(i), "screenshot_med", Ui.dp(this, 232));
-                iv.setOnClickListener(v -> viewer(shots, k));
-                r.addView(iv, Ui.lp(this, 232, 130, 0, 0, 10, 0));
             }
         }
 
@@ -472,7 +499,6 @@ public class GameActivity extends Screen implements Sheet.Changed {
         }
         m.put("Estudio", dev.toString());
         m.put("Editor", pub.toString());
-        m.put("Género", join(game.optJSONArray("genres")));
         m.put("Lanzamiento", Ui.release(game));
         m.put("Español", spanish(g.optJSONArray("language_supports")));
         m.put("Jugadores", players(g));
@@ -481,7 +507,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         int n = 0;
         for (Map.Entry<String, String> e : m.entrySet()) {
             if (e.getValue().isEmpty()) continue;
-            if (!any) { head("Datos"); any = true; }
+            if (!any) { head("Datos", null); any = true; }
             if (n++ % 2 == 0) { two = new LinearLayout(this); body.addView(two, Ui.lp(this, -1, -2, 16, n > 1 ? 14 : 0, 16, 0)); }
             LinearLayout c = Ui.col(this);
             c.setPadding(0, 0, Ui.dp(this, 10), 0);
@@ -529,11 +555,22 @@ public class GameActivity extends Screen implements Sheet.Changed {
         Set<Integer> had = new HashSet<>();
         l.removeIf(x -> x.optInt("id") == game.optInt("id") || !had.add(x.optInt("id")));
         if (l.isEmpty()) return;
-        head(name);
+        head(name, null);
         body.addView(Ui.posters(this, l));
     }
 
-    void head(String s) { body.addView(Ui.mono(this, s), Ui.lp(this, -1, -2, 16, 26, 16, 10)); }
+    void head(String s, Runnable all) {
+        LinearLayout h = Ui.row(this);
+        h.addView(Ui.bold(this, s, 20), new LinearLayout.LayoutParams(0, -2, 1));
+        if (all != null) {
+            TextView t = Ui.bold(this, "Ver todas ›", 14);
+            t.setTextColor(Ui.LIVE);
+            t.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            t.setOnClickListener(v -> all.run());
+            h.addView(t);
+        }
+        body.addView(h, Ui.lp(this, -1, -2, 16, 24, 16, 8));
+    }
 
     LinearLayout strip() {
         HorizontalScrollView hs = new HorizontalScrollView(this);

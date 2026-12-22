@@ -42,7 +42,7 @@ public class DiaryActivity extends Screen {
             TextView day = Ui.bold(this, String.valueOf(Integer.parseInt(date.substring(8))), 20);
             r.addView(day, new LinearLayout.LayoutParams(Ui.dp(this, 38), -2));
             ImageView iv = Ui.pic(this, 6);
-            Ui.cover(iv, e.optString("poster"), "cover_big", Ui.dp(this, 118));
+            Ui.cover(iv, Store.poster(this, e), "cover_big", Ui.dp(this, 118));
             r.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 64)));
             LinearLayout t = Ui.col(this);
             t.setPadding(Ui.dp(this, 12), 0, 0, 0);
