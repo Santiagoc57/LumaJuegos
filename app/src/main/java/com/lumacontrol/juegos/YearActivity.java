@@ -17,7 +17,7 @@ public class YearActivity extends Wrapped {
 
     List<Bitmap> pics(List<JSONObject> l, int n) { List<Bitmap> o = new ArrayList<>(); for (JSONObject g : l) { if (o.size() >= n) break; Bitmap b = pic(g, false); if (b != null) o.add(b); } return o; }
 
-    static String hours(int min) { return min < 60 ? min + " min" : Math.round(min / 60f) + " h"; }
+    static String hours(int min) { return min < 600 ? Sheet.span(min) : Math.round(min / 60f) + " h"; }
 
     @Override List<Slide> make() {
         int year = getIntent().getIntExtra("year", year());
@@ -33,7 +33,7 @@ public class YearActivity extends Wrapped {
         if (!y.done.isEmpty()) l.add(big("Este año completaste", y.done.size(), y.done.size() == 1 ? "juego" : "juegos", y.total > y.done.size() ? "Y ya van " + y.total + " en tu colección." : "Cada uno con sus créditos al final.", pics(y.done, 5)));
         else l.add(big("Tu colección ya tiene", y.total, y.total == 1 ? "juego" : "juegos", "Toda una vida con el control en la mano.", pics(wall, 5)));
         if (y.played >= 60) {
-            l.add(big("Jugaste durante", Math.round(y.played / 60f), y.played < 90 ? "hora" : "horas", "En " + (y.days == 1 ? "un día" : y.days + " días distintos") + (y.streak > 1 ? ". Tu mejor racha: " + y.streak + " días seguidos." : "."), new ArrayList<>()));
+            l.add(big("Jugaste durante", y.played < 600 ? y.played : Math.round(y.played / 60f), y.played < 600 ? "minutos" : "horas", "En " + (y.days == 1 ? "un día" : y.days + " días distintos") + (y.streak > 1 ? ". Tu mejor racha: " + y.streak + " días seguidos." : "."), new ArrayList<>()));
             int[] h = new int[12];
             for (int i = 0; i < 12; i++) h[i] = Math.round(y.months[i] / 60f);
             int k = peak(y.months), full = 0;
@@ -56,7 +56,7 @@ public class YearActivity extends Wrapped {
             int i = 0;
             for (Map.Entry<Integer, Integer> e : y.decades.entrySet()) { v[i] = e.getValue(); n[i++] = e.getKey() < 2000 ? "’" + e.getKey() % 100 : String.valueOf(e.getKey()); }
             int k = peak(v);
-            String d = n[k].startsWith("’") ? "los " + n[k].substring(1) : "los " + n[k];
+            String d = n[k].startsWith("’") ? "los " + n[k].substring(1) : "los años " + n[k];
             l.add(columns(mine, "Tu época son " + d, v[k] + " de tus juegos salieron en esos años.", v, n));
         }
         if (y.best.size() > 1) {

@@ -40,6 +40,11 @@ abstract class Wrapped extends Activity {
         // with animations off in Android, the pages are shown finished and don't move on by themselves
         still = android.provider.Settings.Global.getFloat(getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams wl = getWindow().getAttributes();
+            wl.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(wl);
+        }
         FrameLayout root = new FrameLayout(this);
         stage = new Stage();
         root.addView(stage, new FrameLayout.LayoutParams(-1, -1));
@@ -313,7 +318,7 @@ abstract class Wrapped extends Activity {
                 for (int i = 0; i < k; i++) {
                     float u = ease(s, 1.2f + i * 0.13f, 0.8f), w = 290, x = k == 1 ? 395 : 80 + (920 - w) * i / (k - 1);
                     c.save();
-                    c.rotate((i - (k - 1) / 2f) * 5, x + w / 2, 2200);
+                    c.rotate((i - (k - 1) / 2f) * 3, x + w / 2, 2200);
                     img(c, pics.get(i), x, 1270 + 700 * (1 - u) + (float) Math.sin(s * 1.6 + i) * 8, w, 420, 24, u);
                     c.restore();
                 }
@@ -383,7 +388,7 @@ abstract class Wrapped extends Activity {
     Slide top(String kick, String title, List<String> names, List<String> subs, List<Bitmap> pics) {
         return new Slide(kick + ". " + title + ": " + String.join(", ", names)) {
             @Override void draw(Canvas c, float s) {
-                float y = Math.max(500, head(c, s, kick, title) + 60), step = Math.min(236, (1680 - y) / names.size());
+                float y = Math.max(500, head(c, s, kick, title) + 60), step = Math.min(names.size() < 4 ? 360 : 236, (1680 - y) / names.size());
                 for (int i = 0; i < names.size(); i++) {
                     float g = ease(s, 0.4f + i * 0.16f, 0.7f), x = 80 + 300 * (1 - g), h = step - 26, w = h * 0.7f;
                     text(c, String.valueOf(i + 1), x, y + h / 2 - 56, 90, 96, WHITE, true, 0, 1, g);

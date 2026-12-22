@@ -71,7 +71,7 @@ public class ParseTest {
         assertEquals(3, y.days);
         assertEquals(2, y.streak);
         assertEquals(150, y.months[2]);
-        assertFalse(y.whole);
+        assertTrue("few this year", y.whole);
         assertEquals("J5", y.best.get(0).optString("title"));
         assertEquals("Alma retro", Year.type(y)[0]);
         assertTrue("a year with nothing talks about the collection", Year.of(all, s, 2024).whole);

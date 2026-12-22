@@ -7,7 +7,7 @@ import java.util.*;
 
 /** The numbers of a year. When the year has few games with a date, tastes come from the whole collection («whole»). */
 final class Year {
-    static final int ENOUGH = 5;
+    static final int ENOUGH = 10;
     final List<JSONObject> done = new ArrayList<>(), from = new ArrayList<>(), best = new ArrayList<>();
     final Map<String, Integer> consoles = new HashMap<>(), genres = new HashMap<>();
     final TreeMap<Integer, Integer> decades = new TreeMap<>();
