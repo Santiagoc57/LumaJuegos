@@ -64,6 +64,7 @@ final class Sheet {
         if (me == null || me.optInt("platform") == 0) for (int c : Consoles.mine(a)) if (Igdb.has(g, c)) { set(s, "platform", c); break; }
         Store.save(a, g, s);
         done(a);
+        if (st.equals("Completado")) Fx.burst(a.getWindow().getDecorView(), 0xFFFDE047, 0xFFF59E0B, 0xFFA78BFA, 0xFFFFFFFF);
         Ui.notice(a, g.optString("title") + ": " + st, "Deshacer", () -> { undo.run(); done(a); });
     }
 

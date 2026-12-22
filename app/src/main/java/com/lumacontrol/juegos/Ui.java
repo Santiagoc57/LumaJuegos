@@ -326,7 +326,8 @@ final class Ui {
             boolean on = i == current;
             if (to[i] == null) {
                 // the middle one writes down what you played, from anywhere
-                ImageView add = icon(a, icons[i], "Registrar un juego", 0xFFFFFFFF, v -> Sheet.recent(a, "¿Qué jugaste?", g -> Sheet.quick(a, g)));
+                ImageView add = icon(a, icons[i], "Registrar un juego", 0xFFFFFFFF, v -> { Fx.burst(v, 0xFFA78BFA, 0xFFF472B6, 0xFF67E8F9, 0xFFFDE047); v.postDelayed(() -> { if (!a.isFinishing()) Sheet.recent(a, "¿Qué jugaste?", g -> Sheet.quick(a, g)); }, 280); });
+                Fx.gel(add);
                 add.setBackgroundResource(R.drawable.grad_round);
                 int q = dp(a, 13);
                 add.setPadding(q, q, q, q);
