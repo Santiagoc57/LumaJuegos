@@ -36,7 +36,15 @@ public class PlayWidget extends AppWidgetProvider {
         if (on != null) return on;
         int id = Store.p(c).getInt("widget_id", 0);
         for (JSONObject g : l) if (g.optInt("id") == id) return g;
-        return l.isEmpty() ? null : l.get(0);
+        return l.isEmpty() ? last(c) : l.get(0);
+    }
+
+    /** With nothing marked as «Jugando»: the last one you played, if it was in the past two weeks. */
+    static JSONObject last(Context c) {
+        org.json.JSONArray a = Store.sessions(c);
+        JSONObject s = null;
+        for (int i = 0; i < a.length(); i++) if (s == null || a.optJSONObject(i).optLong("t") > s.optLong("t")) s = a.optJSONObject(i);
+        return s == null || System.currentTimeMillis() - s.optLong("t") > 14 * 86400_000L ? null : Store.find(c, s.optInt("id"));
     }
 
     /** From its buttons (they reach RemindReceiver, which other apps can't call). */
@@ -65,6 +73,7 @@ public class PlayWidget extends AppWidgetProvider {
             boolean low = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200) < 100;
             RemoteViews v = new RemoteViews(c.getPackageName(), low ? R.layout.widget_low : R.layout.widget);
             Intent home = new Intent(c, HomeActivity.class);
+            PendingIntent choose = open(c, 81, new Intent(home).setAction("widget.choose").putExtra("choose", true));
             if (g == null) {
                 v.setViewVisibility(R.id.w_pic, View.GONE);
                 v.setTextViewText(R.id.w_kick, "LUMA JUEGOS");
@@ -73,13 +82,13 @@ public class PlayWidget extends AppWidgetProvider {
                 v.setViewVisibility(R.id.w_time, View.GONE);
                 v.setViewVisibility(R.id.w_next, View.GONE);
                 v.setTextViewText(R.id.w_go, "Elegir");
-                v.setOnClickPendingIntent(R.id.w_go, open(c, 81, new Intent(home).setAction("widget.choose").putExtra("choose", true)));
+                v.setOnClickPendingIntent(R.id.w_go, choose);
                 v.setOnClickPendingIntent(R.id.w_box, open(c, 82, home));
             } else {
                 v.setViewVisibility(R.id.w_pic, View.VISIBLE);
                 if (pic != null) v.setImageViewBitmap(R.id.w_pic, pic);
                 v.setContentDescription(R.id.w_pic, g.optString("title"));
-                v.setTextViewText(R.id.w_kick, on ? "JUGANDO AHORA" : "SEGUIR JUGANDO");
+                v.setTextViewText(R.id.w_kick, on ? "JUGANDO AHORA" : l.isEmpty() ? "LO ÚLTIMO QUE JUGASTE" : "SEGUIR JUGANDO");
                 v.setTextViewText(R.id.w_title, g.optString("title"));
                 double h = g.optDouble("hours", 0);
                 String con = Consoles.name(g.optInt("platform"));
@@ -87,8 +96,8 @@ public class PlayWidget extends AppWidgetProvider {
                 v.setViewVisibility(R.id.w_sub, on ? View.GONE : View.VISIBLE);
                 v.setViewVisibility(R.id.w_time, on ? View.VISIBLE : View.GONE);
                 v.setChronometer(R.id.w_time, android.os.SystemClock.elapsedRealtime() - (on ? System.currentTimeMillis() - Timer.from(c) : 0), null, on);
-                v.setViewVisibility(R.id.w_next, !on && l.size() > 1 ? View.VISIBLE : View.GONE);
-                v.setOnClickPendingIntent(R.id.w_next, tell(c, 83, "next", 0));
+                v.setViewVisibility(R.id.w_next, !on && l.size() != 1 ? View.VISIBLE : View.GONE);
+                v.setOnClickPendingIntent(R.id.w_next, l.isEmpty() ? choose : tell(c, 83, "next", 0));
                 v.setTextViewText(R.id.w_go, on ? "Terminar" : "Empezar");
                 // left on for many hours: the app asks how long it really was
                 v.setOnClickPendingIntent(R.id.w_go, late ? open(c, 84, new Intent(home).setAction("widget.finish").putExtra("finish", true)) : on ? tell(c, 85, "stop", 0) : tell(c, 86, "start", g.optInt("id")));
