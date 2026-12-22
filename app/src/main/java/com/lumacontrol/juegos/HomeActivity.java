@@ -25,6 +25,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         box = Ui.col(this);
         sv.addView(box);
         setContentView(Ui.withNav(this, sv, 0));
+        box.postDelayed(() -> Update.auto(this), 1500);
     }
 
     void begin(JSONObject x) { Timer.start(this, x); if (mine != null) mine(); }

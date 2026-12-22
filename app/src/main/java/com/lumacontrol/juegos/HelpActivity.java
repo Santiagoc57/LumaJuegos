@@ -25,7 +25,8 @@ public class HelpActivity extends Help {
                 {"📱", "Se queda en tu teléfono", "Tus juegos, diario, horas, listas y claves. No hay servidor propio ni anuncios."},
                 {"☁️", "Tu copia de Google", "Si la tienes encendida, Android guarda tu biblioteca ahí. Las claves nunca van."},
                 {"🎮", "IGDB", "Le llega lo que buscas, para traer fichas y carátulas."},
-                {"🤖", "La IA que conectes", "Solo le llegan las fotos que elijas y los resúmenes para traducir. En el plan gratis, Google puede usarlos para mejorar sus productos."}};
+                {"🤖", "La IA que conectes", "Solo le llegan las fotos que elijas y los resúmenes para traducir. En el plan gratis, Google puede usarlos para mejorar sus productos."},
+                {"⬆️", "Versiones nuevas", "Una vez al día la app mira en GitHub si hay versión nueva. No manda datos tuyos."}};
     }
 
     @Override String wipe() {
