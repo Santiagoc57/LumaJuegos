@@ -59,6 +59,24 @@ public class ParseTest {
         assertEquals("6:05 p. m.", Remind.hour(java.time.LocalTime.of(18, 5)));
     }
 
+    @Test public void yearInNumbers() throws Exception {
+        List<JSONObject> all = new java.util.ArrayList<>();
+        for (int i = 1; i < 7; i++) all.add(new JSONObject().put("id", i).put("title", "J" + i).put("status", "Completado").put("finished", i < 6 ? "2026-0" + i + "-10" : "").put("platform", i < 5 ? 18 : 167).put("year", "199" + i).put("score", i).put("genres", new JSONArray().put("Plataformas")));
+        all.add(new JSONObject().put("id", 9).put("status", "Quiero jugar"));
+        JSONArray s = new JSONArray("[{\"id\":1,\"date\":\"2026-03-01\",\"min\":60},{\"id\":2,\"date\":\"2026-03-02\",\"min\":90},{\"id\":2,\"date\":\"2026-05-02\",\"min\":30},{\"id\":2,\"date\":\"2025-05-02\",\"min\":999}]");
+        Year y = Year.of(all, s, 2026);
+        assertEquals(5, y.done.size());
+        assertEquals(6, y.total);
+        assertEquals(180, y.played);
+        assertEquals(3, y.days);
+        assertEquals(2, y.streak);
+        assertEquals(150, y.months[2]);
+        assertFalse(y.whole);
+        assertEquals("J5", y.best.get(0).optString("title"));
+        assertEquals("Alma retro", Year.type(y)[0]);
+        assertTrue("a year with nothing talks about the collection", Year.of(all, s, 2024).whole);
+    }
+
     @Test public void streakAndHours() {
         java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 21);
         java.util.Set<String> days = new java.util.HashSet<>(java.util.Arrays.asList("2026-12-20", "2026-12-19", "2026-12-17"));

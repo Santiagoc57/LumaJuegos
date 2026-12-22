@@ -26,22 +26,20 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         setContentView(Ui.withNav(this, sv, 0));
     }
 
-    void begin(JSONObject x) {
-        Store.p(this).edit().putLong("timer", System.currentTimeMillis()).putInt("timer_id", x.optInt("id")).apply();
-        if (Remind.on(this, Remind.TIMER)) Remind.put(this, Remind.TIMER, x, "Llevas " + Remind.LONG + " horas. ¿Sigues jugando?", java.time.LocalDateTime.now().plusHours(Remind.LONG));
-        if (mine != null) mine();
-    }
+    void begin(JSONObject x) { Timer.start(this, x); if (mine != null) mine(); }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
 
     /** «Empezar» in the notice: the stopwatch starts, unless one is already running. */
     void started() {
+        if (getIntent().getBooleanExtra("choose", false)) { getIntent().removeExtra("choose"); if (Timer.game(this) == null) Sheet.recent(this, "¿Qué vas a jugar?", this::begin); }
+        if (getIntent().getBooleanExtra("finish", false)) { getIntent().removeExtra("finish"); if (Timer.game(this) != null) stop(Timer.game(this)); }
         int id = getIntent().getIntExtra("start", 0);
         if (id == 0) return;
         getIntent().removeExtra("start");
         getSystemService(android.app.NotificationManager.class).cancel(Remind.PLAY, 0);
         JSONObject g = Store.find(this, id);
-        if (g == null || Store.p(this).getLong("timer", 0) > 0) return;
+        if (g == null || Timer.from(this) > 0) return;
         begin(g);
         Ui.notice(this, "Jugando " + g.optString("title"), null, null);
     }
@@ -150,8 +148,8 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
         }
         c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));
-        long from = Store.p(this).getLong("timer", 0);
-        JSONObject g = from == 0 ? null : Store.find(this, Store.p(this).getInt("timer_id", 0));
+        long from = Timer.from(this);
+        JSONObject g = Timer.game(this);
         if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", this::begin)));
         else {
             Chronometer k = new Chronometer(this);
@@ -164,20 +162,19 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             w.addView(Ui.one(Ui.text(this, g.optString("title"), 14, Ui.SOFT)), new LinearLayout.LayoutParams(0, -2, 1));
             w.addView(k);
             c.addView(w, Ui.lp(this, -1, -2, 0, 0, 0, 8));
-            c.addView(Ui.button(this, "Terminar la partida", true, v -> stop(g, from)));
+            c.addView(Ui.button(this, "Terminar la partida", true, v -> stop(g)));
         }
         c.setLayoutParams(Ui.lp(this, -1, -2, 16, 18, 16, 0));
         return c;
     }
 
     /** Forgetting it on overnight is normal, so a long one is asked about instead of saved. */
-    void stop(JSONObject g, long from) {
-        int m = (int) Math.round((System.currentTimeMillis() - from) / 60000.0);
-        Remind.remove(this, Remind.TIMER, g.optInt("id"));
-        Store.p(this).edit().remove("timer").remove("timer_id").apply();
-        if (m < 1) { mine(); Ui.notice(this, "Menos de un minuto: no se guardó", null, null); }
-        else if (m > 600) { mine(); Sheet.time(this, g, java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()); }
-        else { Store.play(this, g, java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(), m); changed(); Ui.notice(this, Sheet.span(m) + " en " + g.optString("title"), null, null); }
+    void stop(JSONObject g) {
+        int m = Timer.minutes(this);
+        if (m > Timer.LONG) { String day = Timer.day(this); Timer.clear(this); mine(); Sheet.time(this, g, day); return; }
+        Timer.stop(this);
+        changed();
+        Ui.notice(this, m < 1 ? "Menos de un minuto: no se guardó" : Sheet.span(m) + " en " + g.optString("title"), null, null);
     }
 
     View playing(JSONObject g) {

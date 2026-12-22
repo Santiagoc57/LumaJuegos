@@ -34,6 +34,23 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
         box.addView(bar);
 
         String year = String.valueOf(java.time.LocalDate.now().getYear());
+        if (!Store.all(this).isEmpty()) {
+            LinearLayout w = Ui.row(this);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFDB2777, 0xFF6D28D9, 0xFF1D4ED8});
+            bg.setCornerRadius(Ui.dp(this, 20));
+            w.setBackground(bg);
+            int q = Ui.dp(this, 18);
+            w.setPadding(q, q, q, q);
+            LinearLayout t = Ui.col(this);
+            t.addView(Ui.bold(this, "Tu " + Wrapped.year() + " en juegos", 21));
+            t.addView(Ui.text(this, "Míralo y compártelo", 14, 0xE6FFFFFF));
+            w.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            ImageView pl = new ImageView(this);
+            pl.setImageResource(R.drawable.ic_play);
+            w.addView(pl, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+            w.setOnClickListener(v -> startActivity(new Intent(this, YearActivity.class)));
+            box.addView(w, Ui.lp(this, -1, -2, 0, 16, 0, 0));
+        }
         int done = 0, playing = 0, thisYear = 0, scored = 0;
         double hours = 0, sum = 0;
         Map<String, Integer> on = new HashMap<>(), gen = new HashMap<>();
@@ -65,6 +82,12 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
         bars("Lo que más juegas", gen);
         option(R.drawable.ic_calendar, "Diario", "Lo que empezaste, completaste y dejaste", new Intent(this, DiaryActivity.class), 26);
         option(R.drawable.ic_bell, "Avisos", "Estrenos, recordatorios y partidas", new Intent(this, NoticesActivity.class), 8);
+        android.appwidget.AppWidgetManager wm = getSystemService(android.appwidget.AppWidgetManager.class);
+        android.content.ComponentName me = new android.content.ComponentName(this, PlayWidget.class);
+        if (wm.isRequestPinAppWidgetSupported() && wm.getAppWidgetIds(me).length == 0) {
+            option(R.drawable.ic_pad, "Widget", "Lo que juegas y Empezar, en tu pantalla de inicio", null, 8);
+            box.getChildAt(box.getChildCount() - 1).setOnClickListener(v -> wm.requestPinAppWidget(me, null, null));
+        }
         option(R.drawable.ic_settings, "Ajustes", "Consolas, claves y copia de seguridad", new Intent(this, SettingsActivity.class), 8);
     }
 

@@ -72,6 +72,7 @@ final class Store {
         try { if (image.isEmpty()) covers(c).remove("" + id); else covers(c).put("" + id, image); } catch (JSONException ignored) { }
         put(c, "covers", covers(c).toString());
         changes++;
+        PlayWidget.update(c);
     }
 
     static JSONObject basic(JSONObject g) {
@@ -161,6 +162,7 @@ final class Store {
         for (JSONObject o : lib(c).values()) a.put(o);
         write(new File(c.getFilesDir(), "library.json"), a.toString());
         changes++;
+        PlayWidget.update(c);
     }
 
     // ---------- diary ----------
