@@ -314,8 +314,8 @@ public class GameActivity extends Screen implements Sheet.Changed {
         TextView n = Ui.bold(this, v, 32), s = Ui.text(this, name, 13, Ui.SOFT);
         n.setIncludeFontPadding(false);
         n.setPadding(0, Ui.dp(this, 5), 0, Ui.dp(this, 3));
-        c.addView(n);
-        c.addView(s);
+        c.addView(n, new LinearLayout.LayoutParams(-2, -2));
+        c.addView(s, new LinearLayout.LayoutParams(-2, -2));
         nums.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
@@ -421,7 +421,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
             body.addView(s, Ui.lp(this, -1, -2, 16, 0, 16, 0));
             // IGDB writes in English: your OpenAI key translates it; without it, Steam's own text in Spanish
             boolean[] done = {false};
-            if (!sum.isEmpty()) Ui.WORK.submit(() -> { try { String es = Ai.spanish(getApplicationContext(), game.optInt("id"), sum); Ui.H.post(() -> { if (!isDestroyed()) { done[0] = true; s.setText(es); } }); } catch (Exception ignored) { } });
+            if (!sum.isEmpty()) Ui.WORK.submit(() -> { try { String es = Ai.spanish(getApplicationContext(), game.optInt("id"), sum); if (es.equals(sum)) return; Ui.H.post(() -> { if (!isDestroyed()) { done[0] = true; s.setText(es); } }); } catch (Exception ignored) { } });
             if (app > 0) Ui.WORK.submit(() -> { try { JSONObject o = Steam.info(getApplicationContext(), app); Ui.H.post(() -> { if (isDestroyed()) return; steam = o; scores(); if (!done[0] && !o.optString("about").isEmpty()) s.setText(o.optString("about")); }); } catch (Exception ignored) { } });
             if (!long1.isEmpty()) {
                 LinearLayout t = Ui.row(this);
