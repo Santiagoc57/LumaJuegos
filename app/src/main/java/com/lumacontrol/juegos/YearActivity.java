@@ -74,7 +74,10 @@ public class YearActivity extends Wrapped {
         f.add(new String[]{"" + y.total, "en total"});
         List<String> best = new ArrayList<>();
         for (JSONObject g : y.best) if (best.size() < 5) best.add(g.optString("title"));
-        l.add(summary("Mi " + year + " en juegos", pics(y.best.size() > 2 ? y.best : wall, 3), f.toArray(new String[0][]), best.size() > 1 ? "Mi top" : "Mis consolas", best.size() > 1 ? best : keys(con), "Mis géneros", keys(gen)));
+        // your best first; if there are few, covers of the year complete it
+        List<JSONObject> front = new ArrayList<>(y.best.subList(0, Math.min(3, y.best.size())));
+        for (JSONObject g : wall) if (!front.contains(g)) front.add(g);
+        l.add(summary("Mi " + year + " en juegos", pics(front, 3), f.toArray(new String[0][]), best.size() > 1 ? "Mi top" : "Mis consolas", best.size() > 1 ? best : keys(con), "Mis géneros", keys(gen)));
         dress(l, COLORS);
         return l;
     }

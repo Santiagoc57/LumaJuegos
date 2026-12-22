@@ -88,7 +88,7 @@ public class PlayWidget extends AppWidgetProvider {
                 v.setViewVisibility(R.id.w_pic, View.VISIBLE);
                 if (pic != null) v.setImageViewBitmap(R.id.w_pic, pic);
                 v.setContentDescription(R.id.w_pic, g.optString("title"));
-                v.setTextViewText(R.id.w_kick, on ? "JUGANDO AHORA" : l.isEmpty() ? "LO ÚLTIMO QUE JUGASTE" : "SEGUIR JUGANDO");
+                v.setTextViewText(R.id.w_kick, on ? "JUGANDO AHORA" : l.isEmpty() ? "LO ÚLTIMO" : "SEGUIR JUGANDO");
                 v.setTextViewText(R.id.w_title, g.optString("title"));
                 double h = g.optDouble("hours", 0);
                 String con = Consoles.name(g.optInt("platform"));

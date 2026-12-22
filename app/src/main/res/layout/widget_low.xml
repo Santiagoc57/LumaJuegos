@@ -7,5 +7,5 @@
 <Chronometer android:id="@+id/w_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#FFB07CFF" android:fontFamily="@font/gamer_bold" android:includeFontPadding="false" android:visibility="gone" android:maxLines="1"/>
 </LinearLayout>
 <ImageView android:id="@+id/w_next" android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:src="@drawable/ic_chevron" android:contentDescription="Otro juego"/>
-<TextView android:id="@+id/w_go" android:layout_width="wrap_content" android:layout_height="40dp" android:textSize="14sp" android:textColor="#FFFFFFFF" android:fontFamily="@font/gamer_bold" android:includeFontPadding="false" android:text="Empezar" android:gravity="center" android:background="@drawable/grad" android:paddingLeft="18dp" android:paddingRight="18dp" android:maxLines="1"/>
+<TextView android:id="@+id/w_go" android:layout_width="wrap_content" android:layout_height="40dp" android:textSize="14sp" android:textColor="#FFFFFFFF" android:fontFamily="@font/gamer_bold" android:includeFontPadding="false" android:text="Empezar" android:gravity="center" android:background="@drawable/grad" android:paddingLeft="14dp" android:paddingRight="14dp" android:maxLines="1"/>
 </LinearLayout>
