@@ -124,7 +124,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         for (int i = 0; i < 7; i++) total += min.getOrDefault(mon.plusDays(i).toString(), 0);
         LinearLayout h = Ui.row(this);
         h.addView(Ui.bold(this, total == 0 ? "Tu semana" : "Tu semana: " + Sheet.span(total), 16), new LinearLayout.LayoutParams(0, -2, 1));
-        if (run > 0) { TextView t = Ui.bold(this, run == 1 ? "1 día" : run + " días seguidos", 13); t.setTextColor(0xFFFB923C); h.addView(t); }
+        if (run > 0) { TextView t = Ui.bold(this, run == 1 ? "1 día" : run + " días seguidos", 13); t.setTextColor(Ui.FIRE); h.addView(t); }
         c.addView(h);
         LinearLayout r = new LinearLayout(this);
         for (int i = 0; i < 7; i++) {
@@ -138,7 +138,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             n.setGravity(Gravity.CENTER);
             b.addView(n);
             ImageView iv = Ui.pic(this, 19);
-            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? 0xFF1C1626 : 0xFF2A2139, Ui.dp(this, 19));
+            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? (Ui.light ? 0xFFF3F1F8 : 0xFF1C1626) : (Ui.light ? 0xFFE6E3EE : 0xFF2A2139), Ui.dp(this, 19));
             if (d.equals(now)) bg.setStroke(Ui.dp(this, 2), Ui.LIVE);
             iv.setBackground(bg);
             if (s != null) Ui.cover(iv, Store.poster(this, s), "cover_big", Ui.dp(this, 118));

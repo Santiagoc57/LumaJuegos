@@ -25,7 +25,65 @@ import java.util.function.IntConsumer;
 
 /** Shared bits of the dark Luma look, built in code. */
 final class Ui {
-    static final int BG = 0xFF08060D, FG = 0xFFF4F4F5, SOFT = 0xFFD4D4D8, DIM = 0xFFA1A1AA, CARD = 0xFF17121F, PANEL = 0xFF211A2D, LIVE = 0xFFB07CFF, DEEP = 0xFF6D28D9;
+    /** Over a photo or on the purple: the same in light and dark. */
+    static final int WHITE = 0xFFF4F4F5, DEEP = 0xFF6D28D9;
+    /** The palette in use. HOLE: where a picture will be · BOX: a card inside a panel · TINT: soft purple fill · EDGE and LINE: thin borders and hairlines · WELL: inside of outlined boxes · INK: on top of a bright fill. */
+    static int BG, FG, SOFT, DIM, CARD, PANEL, LIVE, INK, HOLE, BOX, TINT, EDGE, LINE, WELL, NOTE, GOLD, PINK, BAD, GOOD, FIRE;
+    static boolean light;
+    /** Goes up every time the palette changes: the screens drawn before know they're old. */
+    static int painted = -1;
+    static final String[] THEMES = {"dark", "light", "auto"}, THEME_NAMES = {"Oscuro", "Claro", "Como el teléfono"};
+
+    static { paint(false); }
+
+    static boolean wantsLight(Context c) {
+        String t = Store.s(c, "theme", "dark");
+        return t.equals("light") || t.equals("auto") && (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    static void paint(boolean l) {
+        if (painted >= 0 && l == light) return;
+        light = l;
+        painted++;
+        BG = l ? 0xFFF6F5F9 : 0xFF08060D;
+        FG = l ? 0xFF1B1626 : 0xFFF4F4F5;
+        SOFT = l ? 0xFF433B54 : 0xFFD4D4D8;
+        DIM = l ? 0xFF655E75 : 0xFFA1A1AA;
+        CARD = l ? 0xFFFFFFFF : 0xFF17121F;
+        PANEL = l ? 0xFFFFFFFF : 0xFF211A2D;
+        LIVE = l ? 0xFF6D28D9 : 0xFFB07CFF;
+        INK = l ? 0xFFFFFFFF : 0xFF0B0B0C;
+        HOLE = l ? 0xFFE6E3EE : 0xFF17121F;
+        BOX = l ? 0xFFF3F1F8 : 0xFF17121F;
+        TINT = l ? 0xFFEDE4FF : 0xFF35215A;
+        EDGE = l ? 0x261B1626 : 0x33B794F6;
+        LINE = l ? 0x1F1B1626 : 0x33FFFFFF;
+        WELL = l ? 0xFFFFFFFF : 0xFF120E19;
+        NOTE = l ? 0xFFFFFFFF : 0xFF2A2139;
+        GOLD = l ? 0xFFA16207 : 0xFFFACC15;
+        PINK = l ? 0xFFDB2777 : 0xFFF472B6;
+        BAD = l ? 0xFFB91C1C : 0xFFF87171;
+        GOOD = l ? 0xFF15803D : 0xFF4ADE80;
+        FIRE = l ? 0xFFC2410C : 0xFFFB923C;
+    }
+
+    /** Tells the phone too (its flash while the app opens is of the same colour). */
+    static void tell(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        String t = Store.s(c, "theme", "dark");
+        c.getSystemService(android.app.UiModeManager.class).setApplicationNightMode(t.equals("light") ? android.app.UiModeManager.MODE_NIGHT_NO : t.equals("auto") ? android.app.UiModeManager.MODE_NIGHT_AUTO : android.app.UiModeManager.MODE_NIGHT_YES);
+    }
+
+    static int sheet() { return light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar; }
+
+    static int alert() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert; }
+
+    static int plain() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog : android.R.style.Theme_DeviceDefault_Dialog; }
+
+    static TextView over(TextView t) { t.setTextColor(WHITE); return t; }
+
+    /** The colour of a state where it's read on the page; on covers it's Store.COLOR. */
+    static int tone(int i) { return light ? new int[]{0xFF2563EB, 0xFF9333EA, 0xFFA16207, 0xFF5B5468}[i] : Store.COLOR[i]; }
     /** Chakra Petch, the squared letter of the app; loaded in App. */
     static Typeface font = Typeface.DEFAULT, strong = Typeface.DEFAULT_BOLD;
     static final ExecutorService IMGS = Executors.newFixedThreadPool(4), WORK = Executors.newFixedThreadPool(3);
@@ -55,7 +113,7 @@ final class Ui {
 
     static GradientDrawable round(int color, float radius) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(radius); return g; }
 
-    static GradientDrawable outline(Context c, int radiusDp) { GradientDrawable g = round(0xFF120E19, dp(c, radiusDp)); g.setStroke(dp(c, 1), 0x33B794F6); return g; }
+    static GradientDrawable outline(Context c, int radiusDp) { GradientDrawable g = round(WELL, dp(c, radiusDp)); g.setStroke(dp(c, 1), EDGE); return g; }
 
     static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
 
@@ -79,11 +137,15 @@ final class Ui {
         return i;
     }
 
-    static ImageView glass(Context c, int res, String desc, View.OnClickListener l) { ImageView i = icon(c, res, desc, FG, l); i.setBackgroundResource(R.drawable.glass); return i; }
+    /** Round button of a bar. */
+    static ImageView round(Context c, int res, String desc, View.OnClickListener l) { ImageView i = icon(c, res, desc, FG, l); if (light) i.setBackground(outline(c, 21)); else i.setBackgroundResource(R.drawable.glass); return i; }
+
+    /** The same over a photo: glass and white, always. */
+    static ImageView glass(Context c, int res, String desc, View.OnClickListener l) { ImageView i = icon(c, res, desc, WHITE, l); i.setBackgroundResource(R.drawable.glass); return i; }
 
     static LinearLayout backBar(Activity a, String title) {
         LinearLayout bar = row(a);
-        bar.addView(glass(a, R.drawable.ic_back, "Volver", v -> a.finish()));
+        bar.addView(round(a, R.drawable.ic_back, "Volver", v -> a.finish()));
         TextView t = one(bold(a, title, 22));
         t.setPadding(dp(a, 14), 0, 0, 0);
         bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -93,7 +155,7 @@ final class Ui {
     static TextView button(Context c, String s, boolean main, View.OnClickListener l) {
         TextView t = bold(c, s, 15);
         t.setGravity(Gravity.CENTER);
-        if (main) t.setBackgroundResource(R.drawable.grad); else t.setBackground(outline(c, 24));
+        if (main) { over(t); t.setBackgroundResource(R.drawable.grad); } else t.setBackground(outline(c, 24));
         t.setMinHeight(dp(c, 48));
         t.setPadding(dp(c, 18), 0, dp(c, 18), 0);
         t.setOnClickListener(l);
@@ -133,7 +195,7 @@ final class Ui {
     static ImageView pic(Context c, int radius) {
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackground(round(CARD, dp(c, radius)));
+        iv.setBackground(round(HOLE, dp(c, radius)));
         iv.setClipToOutline(true);
         return iv;
     }
@@ -194,6 +256,7 @@ final class Ui {
         on.setBackground(edge);
         ImageView ok = new ImageView(a);
         ok.setImageResource(R.drawable.ic_check);
+        ok.setColorFilter(WHITE);
         ok.setContentDescription("Seleccionado");
         ok.setBackground(round(DEEP, dp(a, 19)));
         int q = dp(a, 7);
@@ -290,7 +353,7 @@ final class Ui {
             ImageView ic = new ImageView(c);
             ic.setImageResource(icons[i]);
             b.addView(ic, new LinearLayout.LayoutParams(dp(c, 20), dp(c, 20)));
-            TextView t = bold(c, names[i], 14);
+            TextView t = over(bold(c, names[i], 14));
             t.setPadding(dp(c, 8), 0, 0, 0);
             b.addView(t);
             b.setContentDescription(names[i]);
@@ -311,7 +374,7 @@ final class Ui {
         ((ViewGroup) content).setClipToPadding(false);
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
         View fade = new View(a);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0008060D, 0xE608060D}));
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG & 0xFFFFFF, BG & 0xFFFFFF | 0xE6000000}));
         root.addView(fade, new FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
         bar.setBackground(round(PANEL, dp(a, 28)));
@@ -337,7 +400,7 @@ final class Ui {
             LinearLayout b = col(a);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, dp(a, 7), 0, dp(a, 7));
-            if (on) b.setBackground(round(0xFF35215A, dp(a, 23)));
+            if (on) b.setBackground(round(TINT, dp(a, 23)));
             ImageView ic = new ImageView(a);
             ic.setImageResource(icons[i]);
             ic.setColorFilter(on ? LIVE : SOFT);
@@ -373,7 +436,7 @@ final class Ui {
     static android.app.AlertDialog.Builder dialog(Activity a, String title) {
         TextView t = bold(a, title, 20);
         t.setPadding(dp(a, 24), dp(a, 20), dp(a, 24), dp(a, 8));
-        return new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setCustomTitle(t);
+        return new android.app.AlertDialog.Builder(a, alert()).setCustomTitle(t);
     }
 
     static EditText field(Context c, String hint, String value) {
@@ -399,8 +462,8 @@ final class Ui {
         LinearLayout card = row(a);
         card.setTag("notice");
         card.setClickable(true);
-        GradientDrawable bg = round(0xFF2A2139, dp(a, 20));
-        bg.setStroke(dp(a, 1), 0x2EFFFFFF);
+        GradientDrawable bg = round(NOTE, dp(a, 20));
+        bg.setStroke(dp(a, 1), light ? EDGE : 0x2EFFFFFF);
         card.setBackground(bg);
         card.setElevation(dp(a, 16));
         card.setPadding(dp(a, 18), dp(a, 8), dp(a, 10), dp(a, 8));
@@ -424,7 +487,7 @@ final class Ui {
         card.postDelayed(close, act == null ? 3500 : 6000);
     }
 
-    static int color(String status) { for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(status)) return Store.COLOR[i]; return DIM; }
+    static int color(String status) { for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(status)) return tone(i); return DIM; }
 
     /** For an address: «the-legend-of-zelda-n64». */
     static String plain(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", ""); }

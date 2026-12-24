@@ -91,11 +91,11 @@ public class BrowseActivity extends Screen implements Sheet.Changed {
         for (int i = 0; i < EXPLORE.length; i++) {
             String[] x = EXPLORE[i];
             if (i % 2 == 0) { col = Ui.col(this); two.addView(col, Ui.lp(this, 148, -2, 0, 0, 8, 0)); }
-            TextView t = Ui.bold(this, x[1], 15);
+            TextView t = Ui.over(Ui.bold(this, x[1], 15));
             t.setGravity(android.view.Gravity.CENTER_VERTICAL);
             t.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
             int c = TINT[i % TINT.length];
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c, (c & 0xFFFFFF) | 0x55000000});
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c, (c & 0xFFFFFF) | (Ui.light ? 0xD9000000 : 0x55000000)});
             g.setCornerRadius(Ui.dp(this, 14));
             t.setBackground(g);
             t.setOnClickListener(v -> startActivity(new Intent(this, BrowseActivity.class).putExtra("section", x[0]).putExtra("name", x[1])));

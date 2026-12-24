@@ -66,7 +66,7 @@ public class LibraryActivity extends Screen implements Sheet.Changed, Selection.
         String[] names = new String[n + 2];
         int[] icons = new int[n + 2], tint = new int[n + 2];
         names[0] = "Todos"; icons[0] = R.drawable.ic_grid; tint[0] = Ui.SOFT;
-        for (int i = 0; i < n; i++) { names[i + 1] = Store.STATUS[i]; icons[i + 1] = Sheet.ICON[i]; tint[i + 1] = Store.COLOR[i]; }
+        for (int i = 0; i < n; i++) { names[i + 1] = Store.STATUS[i]; icons[i + 1] = Sheet.ICON[i]; tint[i + 1] = Ui.tone(i); }
         names[n + 1] = "Listas"; icons[n + 1] = R.drawable.ic_list; tint[n + 1] = Ui.SOFT;
         tabs.addView(Ui.pills(this, names, icons, tint, i -> i == n + 1 ? lists : !lists && (i == 0 ? status.isEmpty() : names[i].equals(status)), i -> { picks.clear(); lists = i == n + 1; status = i == 0 || lists ? "" : names[i]; draw(); }));
     }
@@ -152,7 +152,7 @@ public class LibraryActivity extends Screen implements Sheet.Changed, Selection.
 
     /** Console and genre, only the ones you have. */
     void filter() {
-        android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        android.app.Dialog d = new android.app.Dialog(this, Ui.sheet());
         LinearLayout c = Ui.col(this);
         int p = Ui.dp(this, 16);
         c.setPadding(p, p, p, Ui.dp(this, 22));

@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /** The same help page in every Luma: how it's used, what happens with your data, bringing someone in, telling a problem and starting from zero. Each app only gives the words. */
-public abstract class Help extends Activity {
+public abstract class Help extends Base {
     abstract String name();
     abstract int accent();
     boolean light() { return false; }

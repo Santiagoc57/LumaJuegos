@@ -15,7 +15,7 @@ import java.io.InputStream;
 import java.util.*;
 
 /** From photos of a shelf or of the console's screen to your library: the AI reads the titles and you confirm them. */
-public class PhotoActivity extends Activity {
+public class PhotoActivity extends Base {
     LinearLayout box, out;
     TextView status, add, pick, write;
     EditText names;

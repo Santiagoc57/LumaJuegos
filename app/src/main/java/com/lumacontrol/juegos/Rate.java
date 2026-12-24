@@ -12,7 +12,9 @@ import java.util.*;
 
 /** The rating box: ten stars you tap or drag, half a star at a time, the state and the console. */
 final class Rate {
-    static final int STAR = 0xFFFACC15, OFF = 0xFF7A661B;
+    /** Gold of the stars, and of the empty ones. */
+    static int star() { return Ui.light ? 0xFFD99A06 : 0xFFFACC15; }
+    static int off() { return Ui.light ? 0xFFDCC27C : 0xFF7A661B; }
 
     /** Where you touch → stars, in halves, never less than half. */
     static double at(float x, float width) { return Math.max(0.5, Math.min(10, Math.ceil(x / width * 20) / 2)); }
@@ -30,7 +32,7 @@ final class Rate {
         int[] plat = {me.optInt("platform") > 0 ? me.optInt("platform") : on.isEmpty() ? 0 : on.get(0)};
         if (plat[0] > 0 && !on.contains(plat[0])) on.add(0, plat[0]);
 
-        Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog);
+        Dialog d = new Dialog(a, Ui.plain());
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = Ui.col(a);
         box.setBackground(Ui.round(Ui.PANEL, Ui.dp(a, 24)));
@@ -38,7 +40,7 @@ final class Rate {
         LinearLayout head = Ui.row(a);
         head.addView(Ui.bold(a, "Calificar", 22), new LinearLayout.LayoutParams(0, -2, 1));
         TextView n = Ui.bold(a, "", 24);
-        n.setTextColor(STAR);
+        n.setTextColor(Ui.GOLD);
         head.addView(n);
         box.addView(head);
         box.addView(Ui.one(Ui.text(a, g.optString("title"), 13, Ui.DIM)));
@@ -52,7 +54,7 @@ final class Rate {
             box.addView(Ui.chips(a, names, i -> on.get(i) == plat[0], i -> plat[0] = on.get(i)), Ui.lp(a, -1, -2, 0, 12, 0, 8));
         }
         LinearLayout row = Ui.row(a);
-        if (was > 0) row.addView(button(a, "Quitar nota", 0xFFFDBAB0, () -> { d.dismiss(); save(a, g, 0, st[0], plat[0]); }));
+        if (was > 0) row.addView(button(a, "Quitar nota", (Ui.light ? Ui.BAD : 0xFFFDBAB0), () -> { d.dismiss(); save(a, g, 0, st[0], plat[0]); }));
         row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
         row.addView(button(a, "Cancelar", Ui.SOFT, d::dismiss));
         row.addView(button(a, "Guardar", Ui.LIVE, () -> { d.dismiss(); save(a, g, v[0], st[0], plat[0]); }));
@@ -108,14 +110,14 @@ final class Rate {
                 star.close();
                 p.setStrokeWidth(cell * 0.07f);
                 p.setStyle(Paint.Style.STROKE);
-                p.setColor(OFF);
+                p.setColor(off());
                 c.drawPath(star, p);
                 double fill = Math.max(0, Math.min(1, v[0] - i));
                 if (fill <= 0) continue;
                 c.save();
                 c.clipRect(cx - cell / 2, 0, (float) (cx - cell / 2 + cell * fill), getHeight());
                 p.setStyle(Paint.Style.FILL_AND_STROKE);
-                p.setColor(STAR);
+                p.setColor(star());
                 c.drawPath(star, p);
                 c.restore();
             }

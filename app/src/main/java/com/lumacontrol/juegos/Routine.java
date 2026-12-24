@@ -71,7 +71,7 @@ final class Routine {
         if (r != null) try { at[0] = LocalTime.parse(r.optString("time")); } catch (Exception ignored) { }
         JSONObject[] g = {r == null ? game : r.optJSONObject("game")};
 
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
+        Dialog d = new Dialog(a, Ui.sheet());
         LinearLayout box = Ui.col(a);
         int p = Ui.dp(a, 16);
         box.setPadding(p, p, p, Ui.dp(a, 22));

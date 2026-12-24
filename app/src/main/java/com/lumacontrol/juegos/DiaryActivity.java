@@ -51,7 +51,7 @@ public class DiaryActivity extends Screen {
             t.addView(st);
             if (!e.optString("review").isEmpty()) { TextView n = Ui.text(this, e.optString("review"), 13, Ui.SOFT); n.setMaxLines(2); t.addView(n); }
             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-            if (e.optDouble("score", 0) > 0) { TextView s = Ui.bold(this, "★ " + Ui.num(e.optDouble("score")), 15); s.setTextColor(0xFFFACC15); r.addView(s); }
+            if (e.optDouble("score", 0) > 0) { TextView s = Ui.bold(this, "★ " + Ui.num(e.optDouble("score")), 15); s.setTextColor(Ui.GOLD); r.addView(s); }
             r.setOnClickListener(v -> { JSONObject g = Store.find(this, e.optInt("id")); Ui.open(this, g == null ? e : g); });
             r.setOnLongClickListener(v -> { Ui.show(Ui.dialog(this, "¿Quitar del diario?").setMessage(e.optString("title") + " sigue en Mis juegos.").setNegativeButton("Cancelar", null).setPositiveButton("Quitar", (x, i) -> { Store.unlog(this, e.optInt("id"), date); draw(); })); return true; });
             box.addView(r);

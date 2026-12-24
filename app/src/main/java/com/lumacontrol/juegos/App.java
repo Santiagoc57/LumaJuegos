@@ -10,7 +10,7 @@ public class App extends Application {
         super.onCreate();
         Ui.font = getResources().getFont(R.font.gamer);
         Ui.strong = getResources().getFont(R.font.gamer_bold);
-        new Thread(() -> { try { Store.lib(this); Img.trim(this); Remind.refresh(this, false); } catch (Throwable ignored) { } }, "warmup").start();
+        new Thread(() -> { try { Ui.tell(this); Store.lib(this); Img.trim(this); Remind.refresh(this, false); } catch (Throwable ignored) { } }, "warmup").start();
         Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {

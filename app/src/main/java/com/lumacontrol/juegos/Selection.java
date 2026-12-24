@@ -42,7 +42,7 @@ final class Selection {
             if (old != null) root.removeView(old);
             bar = Ui.col(a);
             bar.setClickable(true);
-            bar.setBackground(Ui.round(0xFF2A2139, Ui.dp(a, 22)));
+            bar.setBackground(Ui.round(Ui.NOTE, Ui.dp(a, 22)));
             bar.setElevation(Ui.dp(a, 16));
             bar.setPadding(Ui.dp(a, 16), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 12));
             LinearLayout top = Ui.row(a);
@@ -52,9 +52,9 @@ final class Selection {
             top.addView(link("Cancelar", this::clear));
             bar.addView(top);
             LinearLayout acts = new LinearLayout(a);
-            for (int i : new int[]{2, 1, 0, 3}) act(acts, Sheet.ICON[i], Store.STATUS[i], Store.COLOR[i], () -> mark(Store.STATUS[i]));
+            for (int i : new int[]{2, 1, 0, 3}) act(acts, Sheet.ICON[i], Store.STATUS[i], Ui.tone(i), () -> mark(Store.STATUS[i]));
             act(acts, R.drawable.ic_list, "Añadir a una lista", Ui.FG, this::toList);
-            act(acts, R.drawable.ic_trash, "Quitar", 0xFFF87171, this::remove);
+            act(acts, R.drawable.ic_trash, "Quitar", Ui.BAD, this::remove);
             bar.addView(acts, Ui.lp(a, -1, -2, -8, 4, 0, 0));
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             lp.setMargins(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 14));

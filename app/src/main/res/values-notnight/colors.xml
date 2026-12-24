@@ -1,0 +1,4 @@
+<resources>
+    <color name="bg">#FFF6F5F9</color><color name="live">#FF6D28D9</color><color name="fg">#FF1B1626</color><color name="hole">#FFE6E3EE</color>
+    <color name="fade0">#00F6F5F9</color><color name="fade1">#40F6F5F9</color>
+</resources>

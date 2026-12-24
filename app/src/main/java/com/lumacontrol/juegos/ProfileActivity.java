@@ -42,11 +42,12 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
             int q = Ui.dp(this, 18);
             w.setPadding(q, q, q, q);
             LinearLayout t = Ui.col(this);
-            t.addView(Ui.bold(this, "Tu " + Wrapped.year() + " en juegos", 21));
+            t.addView(Ui.over(Ui.bold(this, "Tu " + Wrapped.year() + " en juegos", 21)));
             t.addView(Ui.text(this, "Míralo y compártelo", 14, 0xE6FFFFFF));
             w.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             ImageView pl = new ImageView(this);
             pl.setImageResource(R.drawable.ic_play);
+            pl.setColorFilter(Ui.WHITE);
             w.addView(pl, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
             w.setOnClickListener(v -> startActivity(new Intent(this, YearActivity.class)));
             box.addView(w, Ui.lp(this, -1, -2, 0, 16, 0, 0));

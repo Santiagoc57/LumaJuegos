@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Your consoles, your keys (they never leave the phone) and the backup. */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends Base {
     LinearLayout box;
     EditText id, secret, openai, gemini;
     final java.util.Map<String, TextView> state = new HashMap<>();
@@ -35,6 +35,9 @@ public class SettingsActivity extends Activity {
         note("Con ellas se filtran los estrenos, los populares y las búsquedas.");
         consoles(false);
         consoles(true);
+
+        head("Apariencia");
+        box.addView(Ui.chips(this, Ui.THEME_NAMES, i -> Ui.THEMES[i].equals(Store.s(this, "theme", "dark")), i -> { if (Ui.THEMES[i].equals(Store.s(this, "theme", "dark"))) return; Store.put(this, "theme", Ui.THEMES[i]); Ui.tell(this); recreate(); }), Ui.lp(this, -1, -2, 0, 8, 0, 0));
 
         head("Base de juegos (IGDB)");
         note("Es gratis. En la consola de Twitch crea una aplicación y copia aquí el ID de cliente y el secreto.");
@@ -131,7 +134,7 @@ public class SettingsActivity extends Activity {
         String v = Store.s(this, k);
         t.setTextColor(Ui.SOFT);
         t.setText(v.isEmpty() ? "Pega la clave primero" : "Comprobando…");
-        if (!v.isEmpty()) Ui.WORK.submit(() -> { String e = Ai.check(k, v); Ui.H.post(() -> { if (!isDestroyed()) { t.setText(e == null ? "✓ Conectada" : "✕ " + e); t.setTextColor(e == null ? 0xFF4ADE80 : 0xFFF87171); } }); });
+        if (!v.isEmpty()) Ui.WORK.submit(() -> { String e = Ai.check(k, v); Ui.H.post(() -> { if (!isDestroyed()) { t.setText(e == null ? "✓ Conectada" : "✕ " + e); t.setTextColor(e == null ? Ui.GOOD : Ui.BAD); } }); });
     }
 
     void save() {
@@ -150,7 +153,7 @@ public class SettingsActivity extends Activity {
             try { if (!quiet) Igdb.token(getApplicationContext(), true); m = Igdb.ask(getApplicationContext(), "games", "fields name; limit 1;").length() > 0 ? "✓ Conectada" : "✕ IGDB no devolvió juegos."; }
             catch (Exception e) { m = "✕ " + Ui.error(e); }
             String t = m;
-            Ui.H.post(() -> { if (!isDestroyed()) { said.setText(t); said.setTextColor(t.startsWith("✓") ? 0xFF4ADE80 : 0xFFF87171); } });
+            Ui.H.post(() -> { if (!isDestroyed()) { said.setText(t); said.setTextColor(t.startsWith("✓") ? Ui.GOOD : Ui.BAD); } });
         });
     }
 

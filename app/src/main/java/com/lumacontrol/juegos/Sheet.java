@@ -34,12 +34,12 @@ final class Sheet {
             boolean on = me != null && me.optString("status").equals(st);
             LinearLayout b = Ui.col(a);
             b.setGravity(Gravity.CENTER);
-            b.setBackground(on ? Ui.round(Store.COLOR[i], Ui.dp(a, 14)) : Ui.outline(a, 14));
+            b.setBackground(on ? Ui.round(Ui.tone(i), Ui.dp(a, 14)) : Ui.outline(a, 14));
             ImageView ic = new ImageView(a);
             ic.setImageResource(ICON[i]);
-            ic.setColorFilter(on ? 0xFF0B0B0C : Store.COLOR[i]);
+            ic.setColorFilter(on ? Ui.INK : Ui.tone(i));
             b.addView(ic, new LinearLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22)));
-            TextView t = Ui.one(Ui.text(a, SHORT[i], 10, on ? 0xFF0B0B0C : Ui.SOFT));
+            TextView t = Ui.one(Ui.text(a, SHORT[i], 10, on ? Ui.INK : Ui.SOFT));
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, Ui.dp(a, 4), 0, 0);
             b.addView(t, new LinearLayout.LayoutParams(-1, -2));
@@ -70,7 +70,7 @@ final class Sheet {
 
     /** A game picked with the middle button: state, time and the rest. */
     static void quick(Activity a, JSONObject g) {
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
+        Dialog d = new Dialog(a, Ui.sheet());
         LinearLayout box = Ui.col(a);
         int p = Ui.dp(a, 16);
         box.setPadding(p, p, p, Ui.dp(a, 22));
@@ -100,7 +100,7 @@ final class Sheet {
 
     /** Your games, what you're playing first, to choose one quickly. */
     static void recent(Activity a, String title, java.util.function.Consumer<JSONObject> go) {
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
+        Dialog d = new Dialog(a, Ui.sheet());
         LinearLayout box = Ui.col(a);
         box.setPadding(0, Ui.dp(a, 16), 0, Ui.dp(a, 22));
         LinearLayout h = Ui.row(a);

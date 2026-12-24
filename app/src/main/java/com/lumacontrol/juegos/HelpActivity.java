@@ -7,6 +7,7 @@ import android.widget.TextView;
 public class HelpActivity extends Help {
     @Override String name() { return "Luma Juegos"; }
     @Override int accent() { return Ui.LIVE; }
+    @Override boolean light() { return Ui.light; }
     @Override String credits() { return "Datos y carátulas de IGDB.com"; }
     @Override TextView text(String s, float sp, int color) { TextView t = super.text(s, sp, color); t.setTypeface(Ui.font); return t; }
     @Override TextView bold(String s, float sp, int color) { TextView t = super.bold(s, sp, color); t.setTypeface(Ui.strong); return t; }

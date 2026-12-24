@@ -1,3 +1,5 @@
 <resources>
-    <color name="bg">#FF08060D</color><color name="live">#FFB07CFF</color>
+    <!-- dark, the usual one; the light ones are in values-notnight and each screen says which it wants (Base) -->
+    <color name="bg">#FF08060D</color><color name="live">#FFB07CFF</color><color name="fg">#FFF4F4F5</color><color name="hole">#FF141417</color>
+    <color name="fade0">#0008060D</color><color name="fade1">#4008060D</color>
 </resources>
