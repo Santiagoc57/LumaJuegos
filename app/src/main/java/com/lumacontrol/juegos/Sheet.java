@@ -170,6 +170,11 @@ final class Sheet {
         float q = Ui.dp(a, 26);
         bg.setCornerRadii(new float[]{q, q, q, q, 0, 0, 0, 0});
         w.setBackgroundDrawable(bg);
+        if (Ui.light) {
+            // the phone's own bar follows the panel
+            w.setNavigationBarColor(Ui.PANEL);
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         w.setLayout(-1, ViewGroup.LayoutParams.WRAP_CONTENT);
         w.setGravity(Gravity.BOTTOM);
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
