@@ -76,9 +76,9 @@ final class Ui {
 
     static int sheet() { return light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar; }
 
-    static int alert() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert; }
+    static int alert() { return R.style.Alert; }
 
-    static int plain() { return light ? android.R.style.Theme_DeviceDefault_Light_Dialog : android.R.style.Theme_DeviceDefault_Dialog; }
+    static int plain() { return R.style.Plain; }
 
     static TextView over(TextView t) { t.setTextColor(WHITE); return t; }
 
