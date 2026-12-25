@@ -1,1 +1,3 @@
-<resources><string name="widget_desc">Lo que estás jugando, con el cronómetro a un toque.</string></resources>
+<resources><string name="widget_desc">Lo que estás jugando, con el cronómetro a un toque.</string>
+    <string name="l_play">Seguir jugando</string>
+</resources>
