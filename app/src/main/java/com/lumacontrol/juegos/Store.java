@@ -13,6 +13,10 @@ import java.util.*;
 /** Your library, diary and lists as JSON files on the phone; keys and settings in preferences. There is no server behind. */
 final class Store {
     static final String[] STATUS = {"Quiero jugar", "Jugando", "Completado", "Abandonado"};
+    /** How each one reads; STATUS is what is kept, the same in every language. */
+    static final String[] STATE = L.en ? new String[]{"Want to play", "Playing", "Completed", "Dropped"} : STATUS;
+
+    static String state(String st) { for (int i = 0; i < STATUS.length; i++) if (STATUS[i].equals(st)) return STATE[i]; return st; }
     static final int[] COLOR = {0xFF60A5FA, 0xFFC084FC, 0xFFFACC15, 0xFFA1A1AA};
     /** What a list card or a poster needs; the rest of the game is asked for again. */
     static final String[] BASIC = {"id", "title", "year", "date", "when", "poster", "platforms", "genres", "critic", "users"};
@@ -41,6 +45,8 @@ final class Store {
     static JSONObject today(JSONObject o) {
         String s = o.optString("status");
         try { if (s.equals("Terminado")) o.put("status", "Completado"); else if (s.equals("En pausa")) o.put("status", "Jugando"); } catch (JSONException ignored) { }
+        org.json.JSONArray g = o.optJSONArray("genres");
+        try { for (int i = 0; g != null && i < g.length(); i++) g.put(i, Igdb.genre(g.optString(i))); } catch (JSONException ignored) { }
         return o;
     }
 

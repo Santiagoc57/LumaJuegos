@@ -58,8 +58,8 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
         List<JSONObject> all = Store.all(this);
         for (JSONObject g : all) {
             String st = g.optString("status");
-            if (st.equals("Completado")) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
-            if (st.equals("Jugando")) playing++;
+            if (st.equals(Store.STATUS[2])) { done++; if (g.optString("finished").startsWith(year)) thisYear++; }
+            if (st.equals(Store.STATUS[1])) playing++;
             hours += g.optDouble("hours", 0);
             if (g.optDouble("score", 0) > 0) { scored++; sum += g.optDouble("score"); }
             if (g.optInt("platform") > 0) on.merge(Consoles.name(g.optInt("platform")), 1, Integer::sum);

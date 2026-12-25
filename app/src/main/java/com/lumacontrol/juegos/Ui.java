@@ -239,7 +239,7 @@ final class Ui {
                 ImageView s = new ImageView(a);
                 s.setImageResource(Sheet.ICON[i]);
                 s.setColorFilter(Store.COLOR[i]);
-                s.setContentDescription(Store.STATUS[i]);
+                s.setContentDescription(Store.STATE[i]);
                 s.setBackground(round(0xE60B0B0C, dp(a, 13)));
                 int p = dp(a, 5);
                 s.setPadding(p, p, p, p);
@@ -324,7 +324,7 @@ final class Ui {
     static final String[] MONTHS = Igdb.MONTHS;
 
     static String date(String iso) {
-        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1] + " " + d.getYear(); } catch (Exception e) { return ""; }
+        try { java.time.LocalDate d = java.time.LocalDate.parse(iso); return L.en ? MONTHS[d.getMonthValue() - 1] + " " + d.getDayOfMonth() + ", " + d.getYear() : d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1] + " " + d.getYear(); } catch (Exception e) { return ""; }
     }
 
     /** The day it comes out, or what is known of it. */

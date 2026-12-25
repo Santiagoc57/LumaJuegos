@@ -52,7 +52,7 @@ final class Selection {
             top.addView(link("Cancelar", this::clear));
             bar.addView(top);
             LinearLayout acts = new LinearLayout(a);
-            for (int i : new int[]{2, 1, 0, 3}) act(acts, Sheet.ICON[i], Store.STATUS[i], Ui.tone(i), () -> mark(Store.STATUS[i]));
+            for (int i : new int[]{2, 1, 0, 3}) act(acts, Sheet.ICON[i], Store.STATE[i], Ui.tone(i), () -> mark(Store.STATUS[i]));
             act(acts, R.drawable.ic_list, "Añadir a una lista", Ui.FG, this::toList);
             act(acts, R.drawable.ic_trash, "Quitar", Ui.BAD, this::remove);
             bar.addView(acts, Ui.lp(a, -1, -2, -8, 4, 0, 0));

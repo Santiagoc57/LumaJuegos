@@ -64,7 +64,7 @@ final class Sheet {
         if (me == null || me.optInt("platform") == 0) for (int c : Consoles.mine(a)) if (Igdb.has(g, c)) { set(s, "platform", c); break; }
         Store.save(a, g, s);
         done(a);
-        if (st.equals("Completado")) Fx.burst(a.getWindow().getDecorView(), 0xFFFDE047, 0xFFF59E0B, 0xFFA78BFA, 0xFFFFFFFF);
+        if (st.equals(Store.STATUS[2])) Fx.burst(a.getWindow().getDecorView(), 0xFFFDE047, 0xFFF59E0B, 0xFFA78BFA, 0xFFFFFFFF);
         Ui.notice(a, g.optString("title") + ": " + st, "Deshacer", () -> { undo.run(); done(a); });
     }
 
@@ -108,8 +108,8 @@ final class Sheet {
         h.addView(Ui.bold(a, title, 20), new LinearLayout.LayoutParams(0, -2, 1));
         h.addView(Ui.icon(a, R.drawable.ic_close, "Cerrar", Ui.SOFT, v -> d.dismiss()));
         box.addView(h);
-        List<JSONObject> l = Store.in(a, "Jugando"), rest = Store.all(a);
-        rest.removeIf(g -> g.optString("status").isEmpty() || g.optString("status").equals("Jugando"));
+        List<JSONObject> l = Store.in(a, Store.STATUS[1]), rest = Store.all(a);
+        rest.removeIf(g -> g.optString("status").isEmpty() || g.optString("status").equals(Store.STATUS[1]));
         rest.sort((x, y) -> y.optString("updated").compareTo(x.optString("updated")));
         l.addAll(rest);
         if (l.isEmpty()) box.addView(Ui.text(a, "Busca el juego, ábrelo y toca el botón +.", 15, Ui.SOFT), Ui.lp(a, -1, -2, 16, 0, 16, 6));

@@ -124,7 +124,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         if (o == null) return;
         LinearLayout st = Ui.row(this);
         st.setGravity(Gravity.CENTER);
-        for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(o.optString("status"))) fact(st, Sheet.ICON[i], Ui.tone(i), Store.STATUS[i]);
+        for (int i = 0; i < Store.STATUS.length; i++) if (Store.STATUS[i].equals(o.optString("status"))) fact(st, Sheet.ICON[i], Ui.tone(i), Store.STATE[i]);
         if (o.optInt("platform") > 0) fact(st, R.drawable.ic_pad, Ui.SOFT, Consoles.name(o.optInt("platform")));
         if (!o.optString("finished").isEmpty()) {
             fact(st, 0, 0, shortDate(o.optString("finished"), java.time.LocalDate.now().getYear()));

@@ -189,7 +189,7 @@ public class WelcomeActivity extends Welcome {
         for (JSONObject x : titles) { int m = marks.getOrDefault(x.optInt("id"), 0); if (m > 0) all.add(x); if (m == 2) loved.add(x); }
         for (JSONObject x : loved) if (lovedArt.size() < 5) lovedArt.add(x.optString("poster"));
         for (JSONObject x : all) if (lovedArt.size() < 5 && !lovedArt.contains(x.optString("poster"))) lovedArt.add(x.optString("poster"));
-        Store.mark(this, all, "Completado");
+        Store.mark(this, all, Store.STATUS[2]);
         for (JSONObject x : loved) try { Store.save(this, x, new JSONObject().put("fav", true)); } catch (JSONException ignored) { }
         titles.removeAll(all);
         marks.clear();
@@ -322,7 +322,7 @@ public class WelcomeActivity extends Welcome {
         List<String> on = new ArrayList<>();
         for (int id : Consoles.mine(this)) if (on.size() < 4 && !Consoles.name(id).isEmpty()) on.add(Consoles.name(id));
         int fin = 0;
-        for (JSONObject x : all) if (x.optString("status").equals("Completado")) fin++;
+        for (JSONObject x : all) if (x.optString("status").equals(Store.STATUS[2])) fin++;
         p.rows = new String[][]{{"Juega en", String.join(", ", on)}, {"Con", Ai.ready(this) ? "IA que lee su repisa" : "Memoria propia"}};
         p.stub = new String[][]{{"Completados", "" + fin}, {"Desde", String.valueOf(java.time.LocalDate.now().getYear())}};
         if (pics) {

@@ -39,6 +39,11 @@ public class SettingsActivity extends Base {
         head("Apariencia");
         box.addView(Ui.chips(this, Ui.THEME_NAMES, i -> Ui.THEMES[i].equals(Store.s(this, "theme", "dark")), i -> { if (Ui.THEMES[i].equals(Store.s(this, "theme", "dark"))) return; Store.put(this, "theme", Ui.THEMES[i]); Ui.tell(this); recreate(); }), Ui.lp(this, -1, -2, 0, 8, 0, 0));
 
+        head("Idioma");
+        String[] ln = new String[L.NAMES.length];
+        for (int i = 0; i < ln.length; i++) ln[i] = L.NAMES[i][1];
+        box.addView(Ui.chips(this, ln, i -> L.NAMES[i][0].equals(L.get(this)), i -> { if (!L.NAMES[i][0].equals(L.get(this))) L.set(this, L.NAMES[i][0]); }), Ui.lp(this, -1, -2, 0, 6, 0, 0));
+
         head("Base de juegos (IGDB)");
         note("Es gratis. En la consola de Twitch crea una aplicación y copia aquí el ID de cliente y el secreto.");
         id = key("ID de cliente", "igdb_id");

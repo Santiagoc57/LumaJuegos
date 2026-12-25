@@ -61,8 +61,8 @@ final class Ai {
     /** Kept for good: a summary is translated once. */
     static String spanish(Context c, int id, String en) throws Exception {
         File dir = new File(c.getFilesDir(), "es"), f = new File(dir, id + ".txt");
+        if (L.en || !f.exists() && !ready(c)) return en;
         if (f.exists()) return Store.read(f);
-        if (!ready(c)) return en;
         String es = chat(c, "Traduce al español latino neutro esta descripción de un videojuego. Conserva los nombres propios, no agregues nada y responde solo con la traducción:\n\n" + en, false);
         dir.mkdirs();
         Store.write(f, es);

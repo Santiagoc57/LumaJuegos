@@ -88,7 +88,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
     void mine() {
         mine.removeAllViews();
         if (!Store.all(this).isEmpty()) mine.addView(week());
-        List<JSONObject> l = Store.in(this, "Jugando");
+        List<JSONObject> l = Store.in(this, Store.STATUS[1]);
         if (!l.isEmpty()) {
             mine.addView(head("Seguir jugando", null));
             HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -107,7 +107,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         if (Store.all(this).isEmpty() && Igdb.ready(this)) card(mine, "Arma tu biblioteca", "Tómale una foto a la repisa o a la pantalla de la consola y reconozco los juegos. También puedes buscarlos uno por uno.", "Agregar con una foto", v -> startActivity(new Intent(this, PhotoActivity.class)));
     }
 
-    static final String[] DAY = {"L", "M", "M", "J", "V", "S", "D"};
+    static final String[] DAY = L.en ? new String[]{"M", "T", "W", "T", "F", "S", "S"} : new String[]{"L", "M", "M", "J", "V", "S", "D"};
 
     /** This week, day by day, with what you played; the streak and a stopwatch. */
     View week() {

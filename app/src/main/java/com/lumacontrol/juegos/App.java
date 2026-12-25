@@ -6,6 +6,8 @@ import java.io.StringWriter;
 
 /** Keeps the last crash in files/crash.txt so it can be shared from Ajustes. */
 public class App extends Application {
+    @Override protected void attachBaseContext(android.content.Context c) { super.attachBaseContext(c); L.init(this); }
+
     @Override public void onCreate() {
         super.onCreate();
         Ui.font = getResources().getFont(R.font.gamer);

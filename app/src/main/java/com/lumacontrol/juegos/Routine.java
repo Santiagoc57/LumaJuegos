@@ -14,7 +14,7 @@ import java.util.*;
 
 /** «Mi hora de jugar»: hours of the week when the app reminds you to play. {n, days:"12345", time:"20:00", game?} */
 final class Routine {
-    static final String[] DAY = {"L", "M", "X", "J", "V", "S", "D"}, LONG = {"lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"};
+    static final String[] DAY = L.en ? new String[]{"M", "T", "W", "T", "F", "S", "S"} : new String[]{"L", "M", "X", "J", "V", "S", "D"}, LONG = {"lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"};
 
     static List<JSONObject> all(Context c) {
         List<JSONObject> l = new ArrayList<>();

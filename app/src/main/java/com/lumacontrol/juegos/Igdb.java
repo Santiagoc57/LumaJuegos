@@ -126,11 +126,11 @@ final class Igdb {
         return out;
     }
 
-    static final String[][] GENRES = {{"Role-playing (RPG)", "Rol"}, {"Shooter", "Disparos"}, {"Adventure", "Aventura"}, {"Platform", "Plataformas"}, {"Puzzle", "Puzle"}, {"Racing", "Carreras"},
-            {"Sport", "Deportes"}, {"Fighting", "Pelea"}, {"Strategy", "Estrategia"}, {"Turn-based strategy (TBS)", "Por turnos"}, {"Real Time Strategy (RTS)", "Estrategia en tiempo real"}, {"Tactical", "Táctica"},
-            {"Simulator", "Simulación"}, {"Hack and slash/Beat 'em up", "Acción"}, {"Music", "Música"}, {"Visual Novel", "Novela visual"}, {"Card & Board Game", "Cartas y mesa"}, {"Point-and-click", "Point and click"}, {"Quiz/Trivia", "Preguntas"}};
+    static final String[][] GENRES = {{"Role-playing (RPG)", "Rol", "RPG"}, {"Shooter", "Disparos", "Shooter"}, {"Adventure", "Aventura", "Adventure"}, {"Platform", "Plataformas", "Platform"}, {"Puzzle", "Puzle", "Puzzle"}, {"Racing", "Carreras", "Racing"},
+            {"Sport", "Deportes", "Sports"}, {"Fighting", "Pelea", "Fighting"}, {"Strategy", "Estrategia", "Strategy"}, {"Turn-based strategy (TBS)", "Por turnos", "Turn-based"}, {"Real Time Strategy (RTS)", "Estrategia en tiempo real", "Real-time strategy"}, {"Tactical", "Táctica", "Tactical"},
+            {"Simulator", "Simulación", "Simulation"}, {"Hack and slash/Beat 'em up", "Acción", "Action"}, {"Music", "Música", "Music"}, {"Visual Novel", "Novela visual", "Visual novel"}, {"Card & Board Game", "Cartas y mesa", "Card and board"}, {"Point-and-click", "Point and click", "Point and click"}, {"Quiz/Trivia", "Preguntas", "Trivia"}};
 
-    static String genre(String en) { for (String[] g : GENRES) if (g[0].equals(en)) return g[1]; return en; }
+    static String genre(String en) { for (String[] g : GENRES) if (g[0].equals(en) || g[1].equals(en) || g[2].equals(en)) return g[L.en ? 2 : 1]; return en; }
 
     // ---------- what the screens ask for ----------
     static long now() { return System.currentTimeMillis() / 3600_000L * 3600L; }  // by the hour, so the saved answer is found again

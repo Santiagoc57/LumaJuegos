@@ -47,7 +47,7 @@ public class DiaryActivity extends Screen {
             LinearLayout t = Ui.col(this);
             t.setPadding(Ui.dp(this, 12), 0, 0, 0);
             t.addView(Ui.one(Ui.bold(this, e.optString("title"), 16)));
-            TextView st = Ui.text(this, Store.today(e).optString("status") + (e.optInt("platform") > 0 ? " · " + Consoles.name(e.optInt("platform")) : "") + (e.optDouble("hours", 0) > 0 ? " · " + Ui.num(e.optDouble("hours")) + " h" : ""), 13, Ui.color(e.optString("status")));
+            TextView st = Ui.text(this, Store.state(Store.today(e).optString("status")) + (e.optInt("platform") > 0 ? " · " + Consoles.name(e.optInt("platform")) : "") + (e.optDouble("hours", 0) > 0 ? " · " + Ui.num(e.optDouble("hours")) + " h" : ""), 13, Ui.color(e.optString("status")));
             t.addView(st);
             if (!e.optString("review").isEmpty()) { TextView n = Ui.text(this, e.optString("review"), 13, Ui.SOFT); n.setMaxLines(2); t.addView(n); }
             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

@@ -165,7 +165,7 @@ public class PhotoActivity extends Base {
         out.removeAllViews();
         if (found.isEmpty()) return;
         out.addView(Ui.mono(this, "Agregarlos como"), Ui.lp(this, -1, -2, 0, 22, 0, 8));
-        out.addView(Ui.chips(this, Store.STATUS, i -> Store.STATUS[i].equals(state), i -> state = Store.STATUS[i]));
+        out.addView(Ui.chips(this, Store.STATE, i -> Store.STATUS[i].equals(state), i -> state = Store.STATUS[i]));
         for (JSONObject g : found) {
             LinearLayout r = Ui.row(this);
             r.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
