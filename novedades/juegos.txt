@@ -1,1 +1,3 @@
-• Copia semanal en tu Google Drive: eliges el archivo una vez y la app lo pone al día sola. Está en Perfil › Ajustes
+• Franjas entre secciones, todas de la misma altura, y letra un poco más pequeña
+• La barra de arriba del juego queda fija con el nombre, y el + rebota y se esconde al final
+• El buscador, con la cámara al lado para agregar juegos con una foto

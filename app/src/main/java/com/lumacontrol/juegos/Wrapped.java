@@ -61,7 +61,7 @@ abstract class Wrapped extends Base {
         share = new TextView(this);
         share.setText("Compartir");
         share.setTypeface(strong);
-        share.setTextSize(16);
+        share.setTextSize(Ui.sp(16));
         share.setTextColor(0xFF0B0B0C);
         share.setGravity(Gravity.CENTER);
         share.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);

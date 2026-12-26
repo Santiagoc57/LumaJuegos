@@ -23,6 +23,8 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         if (Welcome.fresh(this)) { startActivity(new Intent(this, WelcomeActivity.class)); finish(); return; }
         ScrollView sv = new ScrollView(this);
         box = Ui.col(this);
+        box.setPadding(0, 0, 0, Ui.dp(this, 20));  // the room every section leaves under it
+        Bands.on(box, 0);
         sv.addView(box);
         setContentView(Ui.withNav(this, sv, 0));
         box.postDelayed(() -> Update.auto(this), 1500);
@@ -70,19 +72,25 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         for (String[] r : ROWS) row(r[0], r[1]);
     }
 
+    /** The search pill and, apart from it, adding games with a photo. */
     View searchBar() {
-        LinearLayout bar = Ui.row(this);
-        bar.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 26)));
-        bar.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
+        LinearLayout top = new LinearLayout(this), bar = Ui.row(this);
+        bar.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+        bar.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 14), 0);
         View.OnClickListener go = v -> startActivity(new Intent(this, SearchActivity.class).putExtra("type", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
         bar.addView(Ui.icon(this, R.drawable.ic_search, "Buscar", Ui.FG, go));
-        TextView t = Ui.one(Ui.text(this, "Busca un juego", 16, Ui.DIM));
+        TextView t = Ui.one(Ui.text(this, "Busca un juego", 17, Ui.DIM));
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setOnClickListener(go);
         bar.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
-        bar.addView(Ui.icon(this, R.drawable.ic_image, "Agregar varios juegos", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class))));
-        bar.setLayoutParams(Ui.lp(this, -1, 52, 16, 14, 16, 0));
-        return bar;
+        top.addView(bar, new LinearLayout.LayoutParams(0, -1, 1));
+        ImageView ph = Ui.icon(this, R.drawable.ic_photo, "Agregar varios juegos", Ui.SOFT, v -> startActivity(new Intent(this, PhotoActivity.class)));
+        ph.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 24)));
+        int p = Ui.dp(this, 13);
+        ph.setPadding(p, p, p, p);
+        top.addView(ph, Ui.lp(this, 48, 48, 8, 0, 0, 0));
+        top.setLayoutParams(Ui.lp(this, -1, 48, 16, 14, 16, 0));
+        return top;
     }
 
     void mine() {
@@ -90,7 +98,9 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         if (!Store.all(this).isEmpty()) mine.addView(week());
         List<JSONObject> l = Store.in(this, Store.STATUS[1]);
         if (!l.isEmpty()) {
-            mine.addView(head("Seguir jugando", null));
+            View h = head("Seguir jugando", null);
+            ((Bands.Head) h).plain = true;  // its cards already keep it apart
+            mine.addView(h);
             HorizontalScrollView hs = new HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout r = new LinearLayout(this);
@@ -157,7 +167,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             Chronometer k = new Chronometer(this);
             k.setTypeface(Ui.strong);
             k.setTextColor(Ui.LIVE);
-            k.setTextSize(26);
+            k.setTextSize(Ui.sp(26));
             k.setBase(android.os.SystemClock.elapsedRealtime() - (System.currentTimeMillis() - from));
             k.start();
             LinearLayout w = Ui.row(this);
@@ -207,13 +217,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         return c;
     }
 
-    View head(String s, View.OnClickListener more) {
-        LinearLayout h = Ui.row(this);
-        h.setPadding(Ui.dp(this, 16), Ui.dp(this, 24), Ui.dp(this, 16), Ui.dp(this, 10));
-        h.addView(Ui.mono(this, s), new LinearLayout.LayoutParams(0, -2, 1));
-        if (more != null) { TextView t = Ui.text(this, "Ver todo ›", 13, Ui.LIVE); h.addView(t); h.setOnClickListener(more); }
-        return h;
-    }
+    View head(String s, View.OnClickListener more) { return Ui.section(this, s, more == null ? null : "Ver todo", more == null ? null : () -> more.onClick(null)); }
 
     void card(LinearLayout to, String title, String what, String act, View.OnClickListener l) {
         LinearLayout c = Ui.col(this);

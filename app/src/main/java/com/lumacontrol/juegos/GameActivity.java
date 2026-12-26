@@ -19,6 +19,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
     LinearLayout box, me, body, shop, menu, nums;
     View shade;
     ImageView fab;
+    Fx.Plus plus;
     JSONObject full, steam;
     ImageView cover;
     TextView kind, on;
@@ -33,6 +34,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         sv.setBackgroundColor(Ui.BG);
         box = Ui.col(this);
         box.setPadding(0, 0, 0, Ui.dp(this, 20));
+        Bands.on(box, 1);
         sv.addView(box);
         FrameLayout root = new FrameLayout(this);
         root.addView(sv);
@@ -94,7 +96,24 @@ public class GameActivity extends Screen implements Sheet.Changed {
         body = Ui.col(this);
         box.addView(body);
         plus(root);
+        plus = new Fx.Plus(fab, sv);
         for (int i = 1; i < 4; i++) { android.graphics.drawable.GradientDrawable d = Ui.round(0xE6120E19, Ui.dp(this, 21)); d.setStroke(Ui.dp(this, 1), 0x40FFFFFF); root.getChildAt(i).setBackground(d); }  // readable over any text
+        // fixed: nothing over the picture, solid with the name once that goes by
+        LinearLayout bar = Ui.row(this);
+        bar.setPadding(Ui.dp(this, 70), 0, Ui.dp(this, 118), 0);
+        TextView name = Ui.one(Ui.bold(this, game.optString("title"), 19));
+        bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(bar, 1, new FrameLayout.LayoutParams(-1, Ui.dp(this, 70)));
+        Runnable paint = () -> {
+            int y = sv.getScrollY(), at = top.getTop() + n.getTop() + t.getTop();
+            float solid = Fx.part(y, hero.getHeight() - Ui.dp(this, 130), hero.getHeight() - Ui.dp(this, 70)), named = Fx.part(y, at + n.getHeight() - Ui.dp(this, 82), at + n.getHeight() - Ui.dp(this, 58));
+            bar.setBackgroundColor(Ui.BG & 0xFFFFFF | Math.round(255 * solid) << 24);
+            bar.setClickable(solid == 1);
+            name.setAlpha(named);
+            name.setTranslationY(Ui.dp(this, 10) * (1 - named));
+        };
+        paint.run();
+        sv.getViewTreeObserver().addOnScrollChangedListener(paint::run);
         changed();
         load();
     }
@@ -256,7 +275,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         shade.setVisibility(on ? View.VISIBLE : View.GONE);
         menu.setVisibility(on ? View.VISIBLE : View.GONE);
         fab.setContentDescription(on ? "Cerrar" : "Estado, nota y avisos");
-        fab.animate().rotation(on ? 45 : 0).setDuration(150).start();
+        plus.open(on);
         if (on) { menu.setAlpha(0f); menu.setTranslationY(Ui.dp(this, 16)); menu.animate().alpha(1f).translationY(0).setDuration(150).start(); }
     }
 
@@ -573,18 +592,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         body.addView(Ui.posters(this, l));
     }
 
-    void head(String s, Runnable all) {
-        LinearLayout h = Ui.row(this);
-        h.addView(Ui.bold(this, s, 20), new LinearLayout.LayoutParams(0, -2, 1));
-        if (all != null) {
-            TextView t = Ui.bold(this, "Ver todas ›", 14);
-            t.setTextColor(Ui.LIVE);
-            t.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), 0, Ui.dp(this, 6));
-            t.setOnClickListener(v -> all.run());
-            h.addView(t);
-        }
-        body.addView(h, Ui.lp(this, -1, -2, 16, 24, 16, 8));
-    }
+    void head(String s, Runnable all) { body.addView(Ui.section(this, s, all == null ? null : "Ver todas", all)); }
 
     LinearLayout strip() {
         HorizontalScrollView hs = new HorizontalScrollView(this);

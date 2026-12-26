@@ -28,7 +28,7 @@ final class Ui {
     /** Over a photo or on the purple: the same in light and dark. */
     static final int WHITE = 0xFFF4F4F5, DEEP = 0xFF6D28D9;
     /** The palette in use. HOLE: where a picture will be · BOX: a card inside a panel · TINT: soft purple fill · EDGE and LINE: thin borders and hairlines · WELL: inside of outlined boxes · INK: on top of a bright fill. */
-    static int BG, FG, SOFT, DIM, CARD, PANEL, LIVE, INK, HOLE, BOX, TINT, EDGE, LINE, WELL, NOTE, GOLD, PINK, BAD, GOOD, FIRE;
+    static int BG, FG, SOFT, DIM, CARD, PANEL, LIVE, INK, HOLE, BOX, TINT, EDGE, LINE, WELL, NOTE, GOLD, PINK, BAD, GOOD, FIRE, BAND;
     static boolean light;
     /** Goes up every time the palette changes: the screens drawn before know they're old. */
     static int painted = -1;
@@ -53,7 +53,8 @@ final class Ui {
         PANEL = l ? 0xFFFFFFFF : 0xFF211A2D;
         LIVE = l ? 0xFF6D28D9 : 0xFFB07CFF;
         INK = l ? 0xFFFFFFFF : 0xFF0B0B0C;
-        HOLE = l ? 0xFFE6E3EE : 0xFF17121F;
+        HOLE = l ? 0xFFDAD6E4 : 0xFF1F1929;
+        BAND = l ? 0xFFEAE7F1 : 0xFF120F18;
         BOX = l ? 0xFFF3F1F8 : 0xFF17121F;
         TINT = l ? 0xFFEDE4FF : 0xFF35215A;
         EDGE = l ? 0x261B1626 : 0x33B794F6;
@@ -91,9 +92,12 @@ final class Ui {
 
     static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 
+    /** Every letter of the app goes through here: 15 % smaller than what's written, never under 12 (what was already small stays). */
+    static float sp(float s) { return s <= 12 ? s : Math.max(12, s * .85f); }
+
     static TextView text(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(color); t.setTypeface(font);
+        t.setText(s); t.setTextSize(sp(sp)); t.setTextColor(color); t.setTypeface(font);
         return t;
     }
 
@@ -142,6 +146,26 @@ final class Ui {
 
     /** The same over a photo: glass and white, always. */
     static ImageView glass(Context c, int res, String desc, View.OnClickListener l) { ImageView i = icon(c, res, desc, WHITE, l); i.setBackgroundResource(R.drawable.glass); return i; }
+
+    /** Where a block begins: some air (child 0) and, below, its name and «Ver todo» (child 1). The grey is painted by Bands. */
+    static Bands.Head section(Context c, String name, String all, Runnable go) {
+        Bands.Head box = new Bands.Head(c);
+        box.addView(new View(c), lp(c, -1, 1, 0, 20, 0, 0));
+        LinearLayout r = row(c);
+        r.setPadding(dp(c, 16), dp(c, 18), dp(c, 16), dp(c, 14));
+        TextView t = one(bold(c, name, 18));
+        t.setTextColor(DIM);
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        if (all != null) {
+            TextView a = bold(c, all, 16);
+            a.setTextColor(LIVE);
+            a.setPadding(dp(c, 12), 0, 0, 0);
+            r.addView(a);
+            r.setOnClickListener(v -> go.run());
+        }
+        box.addView(r);
+        return box;
+    }
 
     static LinearLayout backBar(Activity a, String title) {
         LinearLayout bar = row(a);
@@ -375,7 +399,7 @@ final class Ui {
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
         View fade = new View(a);
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG & 0xFFFFFF, BG & 0xFFFFFF | 0xE6000000}));
-        root.addView(fade, new FrameLayout.LayoutParams(-1, dp(a, 112), Gravity.BOTTOM));
+        root.addView(fade, new FrameLayout.LayoutParams(-1, dp(a, 96), Gravity.BOTTOM));
         LinearLayout bar = new LinearLayout(a);
         bar.setBackground(round(PANEL, dp(a, 28)));
         int p = dp(a, 5);
@@ -445,7 +469,7 @@ final class Ui {
         e.setText(value);
         e.setTextColor(FG);
         e.setHintTextColor(DIM);
-        e.setTextSize(15);
+        e.setTextSize(sp(15));
         e.setTypeface(font);
         e.setBackground(outline(c, 14));
         int p = dp(c, 14);
