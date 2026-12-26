@@ -1,3 +1,4 @@
-• Franjas entre secciones, todas de la misma altura, y letra un poco más pequeña
-• La barra de arriba del juego queda fija con el nombre, y el + rebota y se esconde al final
-• El buscador, con la cámara al lado para agregar juegos con una foto
+• Arriba, lo más jugado ahora en tarjetas grandes que van pasando; tu semana está en Perfil
+• Las descripciones salen en español aunque el juego no esté en Steam
+• Franjas entre secciones, tarjetas del mismo tamaño, datos con rayitas y letra más pequeña
+• La barra del juego queda fija con el nombre, y la cámara está al lado del buscador

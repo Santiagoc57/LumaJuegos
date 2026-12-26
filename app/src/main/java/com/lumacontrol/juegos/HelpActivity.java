@@ -27,6 +27,7 @@ public class HelpActivity extends Help {
                 {"☁️", "Tu copia de Google", "Si la tienes encendida, Android guarda tu biblioteca ahí. Las claves nunca van."},
                 {"🎮", "IGDB", "Le llega lo que buscas, para traer fichas y carátulas."},
                 {"🤖", "La IA que conectes", "Solo le llegan las fotos que elijas y los resúmenes para traducir. En el plan gratis, Google puede usarlos para mejorar sus productos."},
+                {"🔤", "El traductor", "Las descripciones se traducen dentro de tu teléfono. A Google le llegan datos técnicos de uso, no los textos."},
                 {"⬆️", "Versiones nuevas", "Una vez al día la app mira en GitHub si hay versión nueva. No manda datos tuyos."}};
     }
 

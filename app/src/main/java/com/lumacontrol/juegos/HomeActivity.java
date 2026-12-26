@@ -6,14 +6,13 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
-import org.json.JSONArray;
 import org.json.JSONObject;
 import java.time.LocalDate;
 import java.util.*;
 
 /** What you're playing, what's coming to your consoles, what's popular and the classics. */
 public class HomeActivity extends Screen implements Sheet.Changed {
-    static final String[][] ROWS = {{"soon", "Próximos lanzamientos"}, {"pop", "Lo más jugado ahora"}, {"new", "Recién salidos"}, {"classic", "Clásicos de tus consolas"}, {"coop", "Para jugar acompañado"}, {"short", "Cortos: menos de 10 horas"}, {"gems", "Joyas ocultas"}, {"best", "Los mejor calificados"}};
+    static final String[][] ROWS = {{"soon", "Próximos lanzamientos"}, {"new", "Recién salidos"}, {"classic", "Clásicos de tus consolas"}, {"coop", "Para jugar acompañado"}, {"short", "Cortos: menos de 10 horas"}, {"gems", "Joyas ocultas"}, {"best", "Los mejor calificados"}};
     LinearLayout box, mine;
     String built = "";
     int seen;
@@ -37,7 +36,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
     /** «Empezar» in the notice: the stopwatch starts, unless one is already running. */
     void started() {
         if (getIntent().getBooleanExtra("choose", false)) { getIntent().removeExtra("choose"); if (Timer.game(this) == null) Sheet.recent(this, "¿Qué vas a jugar?", this::begin); }
-        if (getIntent().getBooleanExtra("finish", false)) { getIntent().removeExtra("finish"); if (Timer.game(this) != null) stop(Timer.game(this)); }
+        if (getIntent().getBooleanExtra("finish", false)) { getIntent().removeExtra("finish"); if (Timer.game(this) != null) Week.stop(this, Timer.game(this), this::changed); }
         int id = getIntent().getIntExtra("start", 0);
         if (id == 0) return;
         getIntent().removeExtra("start");
@@ -62,6 +61,8 @@ public class HomeActivity extends Screen implements Sheet.Changed {
         seen = Store.changes;
         box.removeAllViews();
         box.addView(searchBar());
+        LinearLayout top = Ui.col(this);
+        box.addView(top);
         mine = Ui.col(this);
         box.addView(mine);
         mine();
@@ -69,7 +70,30 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             card(box, "Conecta la base de juegos", "Con una invitación o con tu acceso gratis de IGDB verás fichas, carátulas y lanzamientos.", "Conectar", v -> startActivity(new Intent(this, WelcomeActivity.class).putExtra("page", 2)));
             return;
         }
+        popular(top);
         for (String[] r : ROWS) row(r[0], r[1]);
+    }
+
+    static final String POP = "Lo más jugado ahora";
+
+    /** What the world is playing now, in wide cards that go by on their own. */
+    void popular(LinearLayout sec) {
+        List<Integer> on = Consoles.mine(this, false);
+        if (on.isEmpty()) return;
+        String was = built;
+        Ui.WORK.submit(() -> {
+            try {
+                List<JSONObject> l = Igdb.wide(getApplicationContext(), Igdb.section(getApplicationContext(), "pop", on, 10, 0));
+                if (!l.isEmpty()) Ui.H.post(() -> {
+                    if (isDestroyed() || !was.equals(built)) return;
+                    Bands.Head h = (Bands.Head) head(POP, v -> startActivity(new Intent(this, BrowseActivity.class).putExtra("section", "pop").putExtra("name", POP)));
+                    h.plain = true;
+                    h.getChildAt(0).setVisibility(View.GONE);
+                    sec.addView(h);
+                    sec.addView(new Turning(this, l));
+                });
+            } catch (Exception ignored) { }  // «Próximos lanzamientos» already tells what's wrong
+        });
     }
 
     /** The search pill and, apart from it, adding games with a photo. */
@@ -95,7 +119,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
 
     void mine() {
         mine.removeAllViews();
-        if (!Store.all(this).isEmpty()) mine.addView(week());
+        if (Timer.game(this) != null) mine.addView(Week.now(this, Timer.game(this), this::changed), Ui.lp(this, -1, -2, 16, 20, 16, 0));
         List<JSONObject> l = Store.in(this, Store.STATUS[1]);
         if (!l.isEmpty()) {
             View h = head("Seguir jugando", null);
@@ -105,7 +129,7 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout r = new LinearLayout(this);
             r.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 6), 0);
-            for (JSONObject g : l) r.addView(playing(g), Ui.lp(this, 290, -2, 0, 0, 10, 0));
+            for (JSONObject g : l) r.addView(playing(g), Ui.lp(this, 290, -1, 0, 0, 10, 0));
             hs.addView(r);
             mine.addView(hs);
         }
@@ -115,78 +139,6 @@ public class HomeActivity extends Screen implements Sheet.Changed {
             mine.addView(Ui.posters(this, w.subList(0, Math.min(20, w.size()))));
         }
         if (Store.all(this).isEmpty() && Igdb.ready(this)) card(mine, "Arma tu biblioteca", "Tómale una foto a la repisa o a la pantalla de la consola y reconozco los juegos. También puedes buscarlos uno por uno.", "Agregar con una foto", v -> startActivity(new Intent(this, PhotoActivity.class)));
-    }
-
-    static final String[] DAY = L.en ? new String[]{"M", "T", "W", "T", "F", "S", "S"} : new String[]{"L", "M", "M", "J", "V", "S", "D"};
-
-    /** This week, day by day, with what you played; the streak and a stopwatch. */
-    View week() {
-        LinearLayout c = Ui.col(this);
-        c.setBackground(Ui.outline(this, 20));
-        int p = Ui.dp(this, 16);
-        c.setPadding(p, p, p, p);
-        JSONArray a = Store.sessions(this);
-        Map<String, JSONObject> last = new HashMap<>();
-        Map<String, Integer> min = new HashMap<>();
-        for (int i = 0; i < a.length(); i++) { JSONObject s = a.optJSONObject(i); last.put(s.optString("date"), s); min.merge(s.optString("date"), s.optInt("min"), Integer::sum); }
-        LocalDate now = LocalDate.now(), mon = now.minusDays(now.getDayOfWeek().getValue() - 1);
-        int total = 0, run = Store.streak(last.keySet(), now);
-        for (int i = 0; i < 7; i++) total += min.getOrDefault(mon.plusDays(i).toString(), 0);
-        LinearLayout h = Ui.row(this);
-        h.addView(Ui.bold(this, total == 0 ? "Tu semana" : "Tu semana: " + Sheet.span(total), 16), new LinearLayout.LayoutParams(0, -2, 1));
-        if (run > 0) { TextView t = Ui.bold(this, run == 1 ? "1 día" : run + " días seguidos", 13); t.setTextColor(Ui.FIRE); h.addView(t); }
-        c.addView(h);
-        LinearLayout r = new LinearLayout(this);
-        for (int i = 0; i < 7; i++) {
-            LocalDate d = mon.plusDays(i);
-            String day = d.toString();
-            JSONObject s = last.get(day);
-            LinearLayout b = Ui.col(this);
-            b.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView n = Ui.bold(this, DAY[i], 12);
-            n.setTextColor(d.equals(now) ? Ui.LIVE : Ui.DIM);
-            n.setGravity(Gravity.CENTER);
-            b.addView(n);
-            ImageView iv = Ui.pic(this, 19);
-            android.graphics.drawable.GradientDrawable bg = Ui.round(d.isAfter(now) ? (Ui.light ? 0xFFF3F1F8 : 0xFF1C1626) : (Ui.light ? 0xFFE6E3EE : 0xFF2A2139), Ui.dp(this, 19));
-            if (d.equals(now)) bg.setStroke(Ui.dp(this, 2), Ui.LIVE);
-            iv.setBackground(bg);
-            if (s != null) Ui.cover(iv, Store.poster(this, s), "cover_big", Ui.dp(this, 118));
-            else if (d.equals(now)) { iv.setImageResource(R.drawable.ic_plus); iv.setColorFilter(Ui.LIVE); int q = Ui.dp(this, 10); iv.setPadding(q, q, q, q); }
-            b.addView(iv, Ui.lp(this, 38, 38, 0, 5, 0, 0));
-            b.setContentDescription(Ui.date(day) + (s == null ? "" : ": " + s.optString("title") + ", " + Sheet.span(min.get(day))));
-            if (s != null) b.setOnClickListener(v -> Sheet.day(this, day));
-            else if (!d.isAfter(now)) b.setOnClickListener(v -> Sheet.recent(this, d.equals(now) ? "¿Qué jugaste hoy?" : "¿Qué jugaste el " + d.getDayOfMonth() + "?", g -> Sheet.time(this, g, day)));
-            r.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        c.addView(r, Ui.lp(this, -1, -2, 0, 14, 0, 14));
-        long from = Timer.from(this);
-        JSONObject g = Timer.game(this);
-        if (g == null) c.addView(Ui.button(this, "Empezar a jugar", true, v -> Sheet.recent(this, "¿Qué vas a jugar?", this::begin)));
-        else {
-            Chronometer k = new Chronometer(this);
-            k.setTypeface(Ui.strong);
-            k.setTextColor(Ui.LIVE);
-            k.setTextSize(Ui.sp(26));
-            k.setBase(android.os.SystemClock.elapsedRealtime() - (System.currentTimeMillis() - from));
-            k.start();
-            LinearLayout w = Ui.row(this);
-            w.addView(Ui.one(Ui.text(this, g.optString("title"), 14, Ui.SOFT)), new LinearLayout.LayoutParams(0, -2, 1));
-            w.addView(k);
-            c.addView(w, Ui.lp(this, -1, -2, 0, 0, 0, 8));
-            c.addView(Ui.button(this, "Terminar la partida", true, v -> stop(g)));
-        }
-        c.setLayoutParams(Ui.lp(this, -1, -2, 16, 18, 16, 0));
-        return c;
-    }
-
-    /** Forgetting it on overnight is normal, so a long one is asked about instead of saved. */
-    void stop(JSONObject g) {
-        int m = Timer.minutes(this);
-        if (m > Timer.LONG) { String day = Timer.day(this); Timer.clear(this); mine(); Sheet.time(this, g, day); return; }
-        Timer.stop(this);
-        changed();
-        Ui.notice(this, m < 1 ? "Menos de un minuto: no se guardó" : Sheet.span(m) + " en " + g.optString("title"), null, null);
     }
 
     View playing(JSONObject g) {

@@ -450,16 +450,17 @@ public class GameActivity extends Screen implements Sheet.Changed {
         int app = Steam.app(g);
         if (!sum.isEmpty() || !long1.isEmpty() || app > 0) {
             head("Sobre el juego", null);
+            ((LinearLayout.LayoutParams) ((Bands.Head) body.getChildAt(body.getChildCount() - 1)).getChildAt(0).getLayoutParams()).topMargin = 0;  // the line above already has its air
             TextView s = Ui.text(this, sum, 15, Ui.SOFT);
             s.setLineSpacing(0, 1.2f);
             s.setMaxLines(6);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             s.setOnClickListener(v -> s.setMaxLines(s.getMaxLines() == 6 ? 200 : 6));
             body.addView(s, Ui.lp(this, -1, -2, 16, 0, 16, 0));
-            // IGDB writes in English: your OpenAI key translates it; without it, Steam's own text in Spanish
-            boolean[] done = {false};
-            if (!sum.isEmpty()) Ui.WORK.submit(() -> { try { String es = Ai.spanish(getApplicationContext(), game.optInt("id"), sum); if (es.equals(sum)) return; Ui.H.post(() -> { if (!isDestroyed()) { done[0] = true; s.setText(es); } }); } catch (Exception ignored) { } });
-            if (app > 0) Ui.WORK.submit(() -> { try { JSONObject o = Steam.info(getApplicationContext(), app); Ui.H.post(() -> { if (isDestroyed()) return; steam = o; scores(); if (!done[0] && !o.optString("about").isEmpty()) s.setText(o.optString("about")); }); } catch (Exception ignored) { } });
+            TextView by = Ui.text(this, "Traducido por Google en tu celular", 12, Ui.DIM);
+            by.setVisibility(View.GONE);
+            body.addView(by, Ui.lp(this, -1, -2, 16, 8, 16, 0));
+            new Thread(() -> spanish(sum, app, s, by)).start();
             if (!long1.isEmpty()) {
                 LinearLayout t = Ui.row(this);
                 ImageView ck = new ImageView(this);
@@ -520,6 +521,24 @@ public class GameActivity extends Screen implements Sheet.Changed {
         related("Parecidos", g.optJSONArray("similar_games"));
     }
 
+    /** IGDB writes in English. First Steam's own text in Spanish; with an AI key, the whole one translated; without either, the phone does it. */
+    void spanish(String sum, int app, TextView s, TextView by) {
+        boolean es = false;
+        if (app > 0) try {
+            JSONObject o = Steam.info(getApplicationContext(), app);
+            String t = L.en && !sum.isEmpty() ? "" : o.optString("about");
+            es = !t.isEmpty();
+            Ui.H.post(() -> { if (isDestroyed()) return; steam = o; scores(); if (!t.isEmpty()) s.setText(t); });
+        } catch (Exception ignored) { }
+        if (sum.isEmpty() || L.en) return;
+        try {
+            String t = Ai.spanish(getApplicationContext(), game.optInt("id"), sum);
+            if (!t.equals(sum)) { Ui.H.post(() -> s.setText(t)); return; }
+        } catch (Exception ignored) { }
+        if (es) return;
+        try { String t = Translate.spanish(getApplicationContext(), game.optInt("id"), sum); Ui.H.post(() -> { s.setText(t); by.setVisibility(View.VISIBLE); }); } catch (Exception ignored) { }
+    }
+
     void data(JSONObject g) {
         LinkedHashMap<String, String> m = new LinkedHashMap<>();
         StringBuilder dev = new StringBuilder(), pub = new StringBuilder();
@@ -537,19 +556,17 @@ public class GameActivity extends Screen implements Sheet.Changed {
         m.put("Español", spanish(g.optJSONArray("language_supports")));
         m.put("Jugadores", players(g));
         boolean any = false;
-        LinearLayout two = null;
-        int n = 0;
         for (Map.Entry<String, String> e : m.entrySet()) {
             if (e.getValue().isEmpty()) continue;
-            if (!any) { head("Datos", null); any = true; }
-            if (n++ % 2 == 0) { two = new LinearLayout(this); body.addView(two, Ui.lp(this, -1, -2, 16, n > 1 ? 14 : 0, 16, 0)); }
-            LinearLayout c = Ui.col(this);
-            c.setPadding(0, 0, Ui.dp(this, 10), 0);
-            c.addView(Ui.text(this, e.getKey(), 12, Ui.DIM));
-            c.addView(Ui.text(this, e.getValue(), 14, Ui.FG));
-            two.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+            if (!any) head("Datos", null);
+            else { View line = new View(this); line.setBackgroundColor(Ui.LINE); body.addView(line, new LinearLayout.LayoutParams(-1, Math.max(2, Ui.dp(this, 1)))); ((LinearLayout.LayoutParams) line.getLayoutParams()).setMargins(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0); }
+            LinearLayout r = new LinearLayout(this);
+            r.setPadding(0, any ? Ui.dp(this, 14) : 0, 0, Ui.dp(this, 14));
+            r.addView(Ui.text(this, e.getKey(), 16, Ui.DIM), new LinearLayout.LayoutParams(Ui.dp(this, 124), -2));
+            r.addView(Ui.text(this, e.getValue(), 16, Ui.FG), new LinearLayout.LayoutParams(0, -2, 1));
+            body.addView(r, Ui.lp(this, -1, -2, 16, 0, 16, 0));
+            any = true;
         }
-        if (n % 2 == 1) two.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
     }
 
     static String join(JSONArray a) { StringBuilder sb = new StringBuilder(); for (int i = 0; a != null && i < a.length(); i++) sb.append(i == 0 ? "" : ", ").append(a.optString(i)); return sb.toString(); }

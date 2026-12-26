@@ -181,6 +181,27 @@ final class Igdb {
         }
     }
 
+    /** The same games with «wide», a picture that lies down: art without being too long, or a screenshot. */
+    static List<JSONObject> wide(Context c, List<JSONObject> l) {
+        if (l.isEmpty()) return l;
+        StringBuilder ids = new StringBuilder();
+        for (JSONObject g : l) ids.append(ids.length() == 0 ? "" : ",").append(g.optInt("id"));
+        File f = new File(c.getCacheDir(), "q_wide_" + Integer.toHexString(ids.toString().hashCode()) + ".json");
+        try {
+            JSONArray a;
+            if (f.exists()) a = new JSONArray(Store.read(f));
+            else { a = ask(c, "games", "fields artworks.image_id,artworks.width,artworks.height,screenshots.image_id; where id = (" + ids + "); limit 50;"); Store.write(f, a.toString()); }
+            for (JSONObject g : l) for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i).optInt("id") == g.optInt("id")) g.put("wide", lying(a.optJSONObject(i)));
+        } catch (Exception ignored) { }  // then they show their cover
+        return l;
+    }
+
+    static String lying(JSONObject g) {
+        JSONArray a = g.optJSONArray("artworks"), s = g.optJSONArray("screenshots");
+        for (int i = 0; a != null && i < a.length(); i++) { JSONObject x = a.optJSONObject(i); double r = x.optInt("width") / (double) Math.max(1, x.optInt("height")); if (r > 1.4 && r < 2.2) return x.optString("image_id"); }
+        return s != null && s.length() > 0 ? s.optJSONObject(0).optString("image_id") : "";
+    }
+
     static String join(JSONArray a, String k) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < a.length(); i++) sb.append(i == 0 ? "" : ",").append(a.optJSONObject(i).optInt(k));

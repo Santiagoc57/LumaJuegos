@@ -3,7 +3,8 @@ android {
     buildFeatures { buildConfig true }
     namespace 'com.lumacontrol.juegos'
     compileSdk 34
-    defaultConfig { applicationId 'com.lumacontrol.juegos'; minSdk 26; targetSdk 34; versionCode 19; versionName '2.7' }
+    defaultConfig { applicationId 'com.lumacontrol.juegos'; minSdk 26; targetSdk 34; versionCode 19; versionName '2.7'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }  // real phones only: the translator weighs
     signingConfigs {
         luma {
             // Fixed key from GitHub secrets (see workflow); falls back to the default debug key locally.
@@ -25,6 +26,7 @@ android {
 }
 
 dependencies {
+    implementation 'com.google.mlkit:translate:17.0.3'  // summaries in Spanish, inside the phone
     testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303'
 }
 

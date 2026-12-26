@@ -58,7 +58,7 @@ final class Ui {
         BOX = l ? 0xFFF3F1F8 : 0xFF17121F;
         TINT = l ? 0xFFEDE4FF : 0xFF35215A;
         EDGE = l ? 0x261B1626 : 0x33B794F6;
-        LINE = l ? 0x1F1B1626 : 0x33FFFFFF;
+        LINE = l ? 0x331B1626 : 0x40FFFFFF;
         WELL = l ? 0xFFFFFFFF : 0xFF120E19;
         NOTE = l ? 0xFFFFFFFF : 0xFF2A2139;
         GOLD = l ? 0xFFA16207 : 0xFFFACC15;
@@ -302,6 +302,7 @@ final class Ui {
 
     /** After any change: scores and states again, without reloading anything. */
     static void redecorate(View v) {
+        if (v instanceof Turning) { ((Turning) v).again(); return; }
         if (!(v instanceof ViewGroup)) return;
         ViewGroup g = (ViewGroup) v;
         if (g.getTag() instanceof JSONObject && g.getChildCount() > 0 && g.getChildAt(0) instanceof FrameLayout) {

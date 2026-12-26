@@ -35,6 +35,7 @@ public class ProfileActivity extends Screen implements Sheet.Changed {
 
         String year = String.valueOf(java.time.LocalDate.now().getYear());
         if (!Store.all(this).isEmpty()) {
+            box.addView(Week.card(this, this::changed), Ui.lp(this, -1, -2, 0, 16, 0, 0));
             LinearLayout w = Ui.row(this);
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFDB2777, 0xFF6D28D9, 0xFF1D4ED8});
             bg.setCornerRadius(Ui.dp(this, 20));
