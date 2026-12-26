@@ -71,6 +71,14 @@ public class SettingsActivity extends Base {
         cl.leftMargin = Ui.dp(this, 10);
         c.addView(Ui.button(this, "Restaurar", false, v -> file(false)), cl);
         box.addView(c);
+        TextView wk = Ui.text(this, "Copia automática cada semana\n" + Weekly.state(this), 15, Weekly.bad(this) ? Ui.BAD : Ui.FG);
+        wk.setLineSpacing(0, 1.2f);
+        wk.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 16));
+        wk.setOnClickListener(v -> {
+            if (!Weekly.on(this)) { Weekly.pick(this, 3); return; }
+            Ui.show(Ui.dialog(this, "Copia automática").setItems(new String[]{"Cambiar de carpeta", "Apagar"}, (d, w) -> { if (w == 0) Weekly.pick(this, 3); else { Weekly.off(this); recreate(); } }));
+        });
+        box.addView(wk);
 
         TextView ver = Ui.text(this, "Luma Juegos " + BuildConfig.VERSION_NAME + "\nDatos de IGDB.com", 12, Ui.DIM);
         ver.setGravity(Gravity.CENTER);
@@ -170,6 +178,10 @@ public class SettingsActivity extends Base {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (req == 3) {
+            new Thread(() -> { boolean ok = Weekly.chosen(this, data.getData()); runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, ok ? "Copia guardada. Haré una cada semana" : "No pude guardar en esa carpeta", android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }).start();
+            return;
+        }
         try {
             if (req == 1) {
                 try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) { o.write(Store.export(this).toString(1).getBytes(StandardCharsets.UTF_8)); }

@@ -30,5 +30,6 @@
         <activity android:name=".DiaryActivity" android:exported="false"/>
         <activity android:name=".PhotoActivity" android:exported="false"/>
         <activity android:name=".SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <service android:name=".Weekly" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     </application>
 </manifest>
