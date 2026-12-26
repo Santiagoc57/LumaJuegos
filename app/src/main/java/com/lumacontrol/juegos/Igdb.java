@@ -165,16 +165,21 @@ final class Igdb {
                 return games(c, base + " & id = (" + join(a, "game_id") + ") & total_rating > 74; sort total_rating_count desc;" + page, 72);
             }
             case "pop": {
-                // what people are playing now, in IGDB's own order
+                // what people are playing now, in IGDB's own order; only from the last six months, or the same old ones would always win
                 File f = new File(c.getCacheDir(), "q_pop.json");
                 JSONArray a;
                 try { if (System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) throw new IOException(); a = new JSONArray(Store.read(f)); }
                 catch (Exception e) { a = ask(c, "popularity_primitives", "fields game_id,value; where popularity_type = 3; sort value desc; limit 400;"); Store.write(f, a.toString()); }
                 if (a.length() == 0) return new ArrayList<>();
-                List<JSONObject> l = games(c, base + " & id = (" + join(a, "game_id") + "); limit 400;", 12);
+                String half = " & first_release_date <= " + t + " & first_release_date > " + (t - 183 * day);
+                List<JSONObject> l = games(c, base + half + " & id = (" + join(a, "game_id") + "); limit 400;", 12);
                 Map<Integer, Integer> rank = new HashMap<>();
                 for (int i = 0; i < a.length(); i++) rank.putIfAbsent(a.optJSONObject(i).optInt("game_id"), i);
                 l.sort(Comparator.comparingInt(g -> rank.getOrDefault(g.optInt("id"), 9999)));
+                // if few of them are that new, the most talked about of those months come after
+                Set<Integer> have = new HashSet<>();
+                for (JSONObject g : l) have.add(g.optInt("id"));
+                if (l.size() < 30) for (JSONObject g : games(c, base + half + " & total_rating_count > 1; sort total_rating_count desc; limit 60;", 12)) if (have.add(g.optInt("id"))) l.add(g);
                 return offset >= l.size() ? new ArrayList<>() : new ArrayList<>(l.subList(offset, Math.min(l.size(), offset + limit)));
             }
             default: return games(c, base + " & total_rating_count > 15; sort total_rating_count desc;" + page, 72);  // «classic»: the best known of those consoles
