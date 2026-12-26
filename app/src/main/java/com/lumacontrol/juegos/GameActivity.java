@@ -561,7 +561,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
             if (!t.equals(sum)) { Ui.H.post(() -> s.setText(t)); return; }
         } catch (Exception ignored) { }
         if (es) return;
-        try { String t = Translate.spanish(getApplicationContext(), game.optInt("id"), sum); Ui.H.post(() -> { s.setText(t); by.setVisibility(View.VISIBLE); }); } catch (Exception ignored) { }
+        try { String t = Translate.spanish(getApplicationContext(), game.optInt("id"), game.optString("title"), sum); Ui.H.post(() -> { s.setText(t); by.setVisibility(View.VISIBLE); }); } catch (Exception ignored) { }
     }
 
     /** Who made it, when, for what and how long it is. */
