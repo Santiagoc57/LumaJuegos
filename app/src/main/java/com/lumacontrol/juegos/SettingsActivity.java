@@ -79,6 +79,11 @@ public class SettingsActivity extends Base {
             Ui.show(Ui.dialog(this, "Copia automática").setItems(new String[]{"Cambiar de carpeta", "Apagar"}, (d, w) -> { if (w == 0) Weekly.pick(this, 3); else { Weekly.off(this); recreate(); } }));
         });
         box.addView(wk);
+        TextView cd = Ui.text(this, "Copia semanal en Google Drive\n" + Cloud.state(this), 15, Cloud.bad(this) ? Ui.BAD : Ui.FG);
+        cd.setLineSpacing(0, 1.2f);
+        cd.setPadding(0, 0, 0, Ui.dp(this, 16));
+        cd.setOnClickListener(v -> cloud());
+        box.addView(cd);
 
         TextView ver = Ui.text(this, "Luma Juegos " + BuildConfig.VERSION_NAME + "\nDatos de IGDB.com", 12, Ui.DIM);
         ver.setGravity(Gravity.CENTER);
@@ -170,6 +175,16 @@ public class SettingsActivity extends Base {
         });
     }
 
+    void cloud() {
+        if (!Cloud.on(this)) { Ui.show(Ui.dialog(this, "Copia en Google Drive").setMessage("Se abre el selector de archivos: toca ☰ arriba, elige Drive y luego «Guardar».\n\nCada semana reemplazo ese mismo archivo.").setPositiveButton("Elegir", (d, w) -> Cloud.pick(this, 4)).setNegativeButton("Cancelar", null)); return; }
+        Ui.show(Ui.dialog(this, "Copia en Google Drive").setItems(new String[]{"Guardar ahora", "Elegir otro archivo", "Apagar"}, (d, w) -> {
+            if (w == 0) new Thread(() -> cloud(Cloud.save(this, true) ? null : "No pude guardar en Drive")).start();
+            else if (w == 1) Cloud.pick(this, 4);
+            else { Cloud.off(this); recreate(); }
+        }));
+    }
+    private void cloud(String bad) { runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, bad == null ? "Copia guardada en Drive" : bad, android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }
+
     void file(boolean out) {
         Intent i = out ? new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, "luma-juegos-" + java.time.LocalDate.now() + ".json") : new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
         try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), out ? 1 : 2); } catch (Exception e) { Ui.notice(this, "No hay una app de archivos", null, null); }
@@ -178,6 +193,7 @@ public class SettingsActivity extends Base {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (req == 4) { new Thread(() -> cloud(Cloud.chosen(this, data.getData()))).start(); return; }
         if (req == 3) {
             new Thread(() -> { boolean ok = Weekly.chosen(this, data.getData()); runOnUiThread(() -> { if (isDestroyed()) return; android.widget.Toast.makeText(this, ok ? "Copia guardada. Haré una cada semana" : "No pude guardar en esa carpeta", android.widget.Toast.LENGTH_LONG).show(); recreate(); }); }).start();
             return;
