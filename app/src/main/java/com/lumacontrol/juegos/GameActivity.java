@@ -112,7 +112,8 @@ public class GameActivity extends Screen implements Sheet.Changed {
             name.setAlpha(named);
             name.setTranslationY(Ui.dp(this, 10) * (1 - named));
         };
-        paint.run();
+        name.setAlpha(0);
+        box.addOnLayoutChangeListener((v, l, to, r, bt, ol, ot, or, ob) -> paint.run());  // before the first layout nothing has a place yet
         sv.getViewTreeObserver().addOnScrollChangedListener(paint::run);
         changed();
         load();
