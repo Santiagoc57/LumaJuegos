@@ -471,7 +471,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         if (!sum.isEmpty() || !long1.isEmpty() || app > 0) {
             head("Sobre el juego", null);
             ((LinearLayout.LayoutParams) ((Bands.Head) body.getChildAt(body.getChildCount() - 1)).getChildAt(0).getLayoutParams()).topMargin = 0;  // the line above already has its air
-            TextView s = Ui.text(this, sum, 16.5f, Ui.SOFT);
+            TextView s = Ui.text(this, sum, 17.25f, Ui.SOFT);
             s.setLineSpacing(0, 1.2f);
             s.setMaxLines(6);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);

@@ -154,7 +154,7 @@ final class Ui {
         LinearLayout r = row(c);
         r.setPadding(dp(c, 16), dp(c, 18), dp(c, 16), dp(c, 14));
         TextView t = one(bold(c, name, 18));
-        t.setTextColor(DIM);
+        t.setTextColor(LIVE);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (all != null) {
             TextView a = bold(c, all, 16);
