@@ -43,12 +43,15 @@ public class GameActivity extends Screen implements Sheet.Changed {
         bl.setMargins(Ui.dp(this, 14), Ui.dp(this, 14), 0, 0);
         root.addView(Ui.glass(this, R.drawable.ic_back, "Volver", v -> finish()), bl);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42), Gravity.TOP | Gravity.RIGHT);
-        sl.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 64), 0);
+        sl.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 14), 0);
         root.addView(Ui.glass(this, R.drawable.ic_bag, "Tienda", v -> shop()), sl);
         heart = Ui.glass(this, R.drawable.ic_heart, "", v -> fav());
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42), Gravity.TOP | Gravity.RIGHT);
-        hl.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 14), 0);
+        hl.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 64), 0);
         root.addView(heart, hl);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42), Gravity.TOP | Gravity.RIGHT);
+        il.setMargins(0, Ui.dp(this, 14), Ui.dp(this, 114), 0);
+        root.addView(Ui.glass(this, R.drawable.ic_info, "Ficha del juego", v -> sheet()), il);
         setContentView(root);
 
         hero = new FrameLayout(this);
@@ -79,13 +82,6 @@ public class GameActivity extends Screen implements Sheet.Changed {
         top.addView(cf, new LinearLayout.LayoutParams(Ui.dp(this, 118), Ui.dp(this, 157)));
         LinearLayout t = Ui.col(this);
         t.setPadding(Ui.dp(this, 14), 0, 0, 0);
-        ImageView info = Ui.glass(this, R.drawable.ic_info, "Ficha del juego", v -> sheet());
-        android.graphics.drawable.GradientDrawable ib = Ui.round(0xE6120E19, Ui.dp(this, 19));
-        ib.setStroke(Ui.dp(this, 1), 0x40FFFFFF);
-        info.setBackground(ib);
-        int ip = Ui.dp(this, 8);
-        info.setPadding(ip, ip, ip, ip);
-        t.addView(info, Ui.lp(this, 38, 38, 0, 0, 0, 8));
         TextView n = Ui.bold(this, game.optString("title"), 22);
         n.setMaxLines(4);
         t.addView(n);
@@ -105,10 +101,10 @@ public class GameActivity extends Screen implements Sheet.Changed {
         box.addView(body);
         plus(root);
         plus = new Fx.Plus(fab, sv);
-        for (int i = 1; i < 4; i++) { android.graphics.drawable.GradientDrawable d = Ui.round(0xE6120E19, Ui.dp(this, 21)); d.setStroke(Ui.dp(this, 1), 0x40FFFFFF); root.getChildAt(i).setBackground(d); }  // readable over any text
+        for (int i = 1; i < 5; i++) { android.graphics.drawable.GradientDrawable d = Ui.round(0xE6120E19, Ui.dp(this, 21)); d.setStroke(Ui.dp(this, 1), 0x40FFFFFF); root.getChildAt(i).setBackground(d); }  // readable over any text
         // fixed: nothing over the picture, solid with the name once that goes by
         LinearLayout bar = Ui.row(this);
-        bar.setPadding(Ui.dp(this, 70), 0, Ui.dp(this, 118), 0);
+        bar.setPadding(Ui.dp(this, 70), 0, Ui.dp(this, 168), 0);
         TextView name = Ui.one(Ui.bold(this, game.optString("title"), 19));
         bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
         root.addView(bar, 1, new FrameLayout.LayoutParams(-1, Ui.dp(this, 70)));
@@ -475,7 +471,7 @@ public class GameActivity extends Screen implements Sheet.Changed {
         if (!sum.isEmpty() || !long1.isEmpty() || app > 0) {
             head("Sobre el juego", null);
             ((LinearLayout.LayoutParams) ((Bands.Head) body.getChildAt(body.getChildCount() - 1)).getChildAt(0).getLayoutParams()).topMargin = 0;  // the line above already has its air
-            TextView s = Ui.text(this, sum, 15, Ui.SOFT);
+            TextView s = Ui.text(this, sum, 16.5f, Ui.SOFT);
             s.setLineSpacing(0, 1.2f);
             s.setMaxLines(6);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);

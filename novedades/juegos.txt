@@ -1,5 +1,2 @@
-• Arriba, lo más jugado ahora en tarjetas grandes que van pasando; tu semana está en Perfil
-• Las descripciones salen en español aunque el juego no esté en Steam
-• Franjas entre secciones, tarjetas del mismo tamaño y letra más pequeña
-• La barra del juego queda fija con el nombre, y la cámara está al lado del buscador
-• En cada juego: imagen más grande, el botón i con la ficha, y los videos de gameplay primero
+• La descripción del juego, un poco más grande
+• El botón i ahora está arriba, al lado del corazón y la tienda
